@@ -9,6 +9,7 @@ import 'package:clippo/core/widgets/clippo_password_meter.dart';
 import 'package:clippo/core/widgets/clippo_primary_button.dart';
 import 'package:clippo/core/widgets/clippo_screen_ground.dart';
 import 'package:clippo/core/widgets/clippo_screen_title.dart';
+import 'package:clippo/core/widgets/clippo_slide_route.dart';
 import 'package:clippo/core/widgets/clippo_text_field.dart';
 import 'package:clippo/features/onboarding/screens/sign_in_screen.dart';
 
@@ -124,7 +125,7 @@ class _SignUpScreenState extends State<SignUpScreen> {
             prefix: 'Já tem conta?',
             action: 'Entrar',
             onPressed: () => Navigator.of(context).pushReplacement(
-              MaterialPageRoute<void>(builder: (_) => const SignInScreen()),
+              ClippoSlideRoute<void>(builder: (_) => const SignInScreen()),
             ),
           ),
         ],

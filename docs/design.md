@@ -337,7 +337,7 @@ Sem sombras, vidro ou desfoque. Profundidade vem de `surface` sobre `background`
 |---|---|---|
 | `standard` | `Cubic(0.2, 0.8, 0.2, 1)` | Curva padrão: sai rápido e assenta devagar |
 | `pop` | `Cubic(0.2, 1.3, 0.35, 1)` | Passa um pouco do alvo e volta: as seções saindo do botão da roda |
-| `enterFromWelcome` | 700 ms | Camada vinho some ao entrar vindo da boas-vindas |
+| `pageSlide` · `pageSlideRecede` | 320 ms · 25 % da largura | Troca de tela na entrada (`ClippoSlideRoute`): duração · quanto a tela que sai recua (22/12/2026) |
 | `focus` | 160 ms | Borda de foco do campo, traço do medidor |
 | `enable` | 200 ms | Botão desabilitado → habilitado |
 | `wheelOpen` · `wheelClose` | 360 ms · 180 ms | Roda de navegação abrindo · fechando |
@@ -347,7 +347,7 @@ Sem sombras, vidro ou desfoque. Profundidade vem de `surface` sobre `background`
 | `standbyPulse` · `savedBanner` · `stopControls` | 2,6 s · 2,6 s · 3,2 s | Gravação: ciclo do ponto pulsante · aviso "Highlight salvo" · controles após um toque |
 | `playerControls` | 3,2 s | Player: tempo até os controles sumirem com o vídeo tocando (16/11/2026) |
 
-A camada vinho só aparece na saída da boas-vindas ("Começar" e "Já tenho conta"); voltar entre as outras telas usa a transição normal. Com "reduzir movimento" (`MediaQuery.disableAnimations`), sem a camada vinho e sem transições.
+Entre as telas de entrada (Boas-vindas, Como funciona, Entrar, Criar conta), a troca é um deslize para o lado: a tela nova entra pela direita e a atual recua um pouco para a esquerda; voltar faz o inverso. Substituiu em 22/12/2026 a camada vinho que se desfazia em 700 ms. O resto do app usa a transição normal do Android. Com "reduzir movimento" (`MediaQuery.disableAnimations`), a troca da entrada é direta.
 
 ### 3.6 Ícones
 
@@ -370,7 +370,8 @@ A camada vinho só aparece na saída da boas-vindas ("Começar" e "Já tenho con
 
 Ficam em [`app/lib/core/widgets/`](../app/lib/core/widgets/), um arquivo por componente. Os componentes do onboarding foram feitos pelo Gabriel; em 20/10/2026 ele passou os das telas internas para quem estiver fazendo cada tela. Vale a mesma regra de sempre: **procure antes de criar**, e componente novo nasce aqui, nunca dentro de uma feature. A seção 5 é o padrão que quem cria componentes segue.
 
-- **`ClippoScreenGround`** — fundo de toda tela depois da boas-vindas: degradê vertical de `backgroundGlow` para `background` nos primeiros `glowHeight`, depois `background` liso. Padding `gutter` nas laterais, `sectionL` no topo (abaixo da área segura) e `screenBottom` + área segura embaixo. Com `enterFromWelcome: true`, uma camada `wine` cobre a tela e some em 700 ms (`standard`), sem bloquear toques. Recebe o conteúdo em `child` e a pilha de ações em `footer`, que fica presa no rodapé e rola junto quando não cabe (fonte grande, teclado aberto). Já inclui o `Scaffold` e a cor dos ícones da barra de status. **`ClippoScreenGround.slivers(slivers)`** (12/11/2026): o mesmo fundo e margens com o conteúdo em slivers, para telas com lista que cresce (Início, Sessão): só os itens à vista são montados (`SliverList.builder`); partes fixas em `SliverToBoxAdapter`; sem rodapé preso.
+- **`ClippoScreenGround`** — fundo de toda tela depois da boas-vindas: degradê vertical de `backgroundGlow` para `background` nos primeiros `glowHeight`, depois `background` liso. Padding `gutter` nas laterais, `sectionL` no topo (abaixo da área segura) e `screenBottom` + área segura embaixo. Recebe o conteúdo em `child` e a pilha de ações em `footer`, que fica presa no rodapé e rola junto quando não cabe (fonte grande, teclado aberto). Já inclui o `Scaffold` e a cor dos ícones da barra de status. **`ClippoScreenGround.slivers(slivers)`** (12/11/2026): o mesmo fundo e margens com o conteúdo em slivers, para telas com lista que cresce (Início, Sessão): só os itens à vista são montados (`SliverList.builder`); partes fixas em `SliverToBoxAdapter`; sem rodapé preso.
+- **`ClippoSlideRoute(builder)`** — a rota da entrada: `Navigator.of(context).push(ClippoSlideRoute<void>(builder: ...))` no lugar de `MaterialPageRoute`. Desliza a tela nova da direita em `pageSlide` (`standard`), com a de baixo recuando `pageSlideRecede`, também quando a de baixo é a `home` do app. Respeita "reduzir movimento". Sem sombra na borda (22/12/2026).
 - **`ClippoPressable(onTap, child)`** — base de tudo que é tocável e não é botão primário (chips, pílulas, voltar, ✕, ícones do Player): enquanto o dedo está em cima, o conteúdo fica a `pressed` (60 %), em `press`. O app é plano, sem ripple; é assim que a pessoa vê que o toque pegou. Quem usa garante a área de `minTouchTarget`. Adotado em 11/11/2026.
 - **`showClippoMessage(message)`** — o aviso depois de uma ação, em todas as telas fora da Gravação: faixa `wine` no rodapé com texto `label` / `onWine`, some em `savedBanner`; um aviso novo troca o anterior. Região viva para o leitor de tela. Ver **Avisos** abaixo. Adotado em 11/11/2026 (antes, Início, Perfil e Amigos avisavam cada uma de um jeito).
 - **`ClippoBackButton`** — círculo `control` com fundo `controlSoft` e chevron para a esquerda (traço 1,8, 22 dp, `text`). Área de toque `minTouchTarget`. Semântica "Voltar".
