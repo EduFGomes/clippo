@@ -5,6 +5,7 @@ import 'package:clippo/core/widgets/clippo_back_button.dart';
 import 'package:clippo/core/widgets/clippo_primary_button.dart';
 import 'package:clippo/core/widgets/clippo_screen_ground.dart';
 import 'package:clippo/core/widgets/clippo_screen_title.dart';
+import 'package:clippo/core/widgets/clippo_slide_route.dart';
 import 'package:clippo/core/widgets/clippo_step_list.dart';
 import 'package:clippo/core/widgets/clippo_text_button.dart';
 import 'package:clippo/features/onboarding/screens/sign_in_screen.dart';
@@ -12,10 +13,7 @@ import 'package:clippo/features/onboarding/screens/sign_up_screen.dart';
 
 /// Entrada · Como funciona: o gesto em 3 passos (docs/produto.md › 4.1).
 class HowItWorksScreen extends StatelessWidget {
-  const HowItWorksScreen({super.key, this.enterFromWelcome = false});
-
-  /// Veio do "Começar" da boas-vindas: entra com o vinho se desfazendo.
-  final bool enterFromWelcome;
+  const HowItWorksScreen({super.key});
 
   static const _steps = [
     ClippoStep(title: 'Apoie o celular', description: 'Em qualquer canto da quadra, de frente para o jogo.'),
@@ -30,21 +28,20 @@ class HowItWorksScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ClippoScreenGround(
-      enterFromWelcome: enterFromWelcome,
       footer: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           ClippoPrimaryButton(
             label: 'Criar conta',
             onPressed: () => Navigator.of(context).push(
-              MaterialPageRoute<void>(builder: (_) => const SignUpScreen()),
+              ClippoSlideRoute<void>(builder: (_) => const SignUpScreen()),
             ),
           ),
           const SizedBox(height: ClippoSpace.spaceS),
           ClippoTextButton(
             label: 'Já tenho conta',
             onPressed: () => Navigator.of(context).push(
-              MaterialPageRoute<void>(builder: (_) => const SignInScreen()),
+              ClippoSlideRoute<void>(builder: (_) => const SignInScreen()),
             ),
           ),
         ],

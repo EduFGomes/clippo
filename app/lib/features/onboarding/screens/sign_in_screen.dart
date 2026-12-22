@@ -8,16 +8,14 @@ import 'package:clippo/core/widgets/clippo_link_line.dart';
 import 'package:clippo/core/widgets/clippo_primary_button.dart';
 import 'package:clippo/core/widgets/clippo_screen_ground.dart';
 import 'package:clippo/core/widgets/clippo_screen_title.dart';
+import 'package:clippo/core/widgets/clippo_slide_route.dart';
 import 'package:clippo/core/widgets/clippo_text_field.dart';
 import 'package:clippo/features/onboarding/screens/sign_up_screen.dart';
 
 /// Entrada · Entrar com e-mail e senha.
 /// "Entrar com Google" entra quando o projeto real do Firebase existir (precisa de configuração do Google).
 class SignInScreen extends StatefulWidget {
-  const SignInScreen({super.key, this.enterFromWelcome = false});
-
-  /// Veio do "Já tenho conta" da boas-vindas: entra com o vinho se desfazendo.
-  final bool enterFromWelcome;
+  const SignInScreen({super.key});
 
   @override
   State<SignInScreen> createState() => _SignInScreenState();
@@ -132,7 +130,6 @@ class _SignInScreenState extends State<SignInScreen> {
   Widget build(BuildContext context) {
     final colors = ClippoColors.of(context);
     return ClippoScreenGround(
-      enterFromWelcome: widget.enterFromWelcome,
       footer: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -142,7 +139,7 @@ class _SignInScreenState extends State<SignInScreen> {
             prefix: 'Ainda não tem conta?',
             action: 'Criar conta',
             onPressed: () => Navigator.of(context).pushReplacement(
-              MaterialPageRoute<void>(builder: (_) => const SignUpScreen()),
+              ClippoSlideRoute<void>(builder: (_) => const SignUpScreen()),
             ),
           ),
         ],

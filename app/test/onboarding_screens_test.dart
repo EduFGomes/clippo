@@ -31,7 +31,7 @@ Future<void> _phone(WidgetTester tester) async {
 void main() {
   final screens = <String, Widget>{
     'Boas-vindas': const WelcomeScreen(),
-    'Como funciona': const HowItWorksScreen(enterFromWelcome: true),
+    'Como funciona': const HowItWorksScreen(),
     'Criar conta': const SignUpScreen(),
     'Entrar': const SignInScreen(),
     'Complete seu perfil': const CompleteProfileScreen(),

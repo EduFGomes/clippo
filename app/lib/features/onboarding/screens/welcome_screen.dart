@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 
 import 'package:clippo/core/theme/clippo_tokens.dart';
 import 'package:clippo/core/widgets/clippo_primary_button.dart';
+import 'package:clippo/core/widgets/clippo_slide_route.dart';
 import 'package:clippo/core/widgets/clippo_text_button.dart';
 import 'package:clippo/features/onboarding/screens/how_it_works_screen.dart';
 import 'package:clippo/features/onboarding/screens/sign_in_screen.dart';
@@ -10,14 +11,6 @@ import 'package:clippo/features/onboarding/screens/sign_in_screen.dart';
 /// Entrada · Boas-vindas (docs/produto.md › 4.1). Fundo vinho nos dois temas.
 class WelcomeScreen extends StatelessWidget {
   const WelcomeScreen({super.key});
-
-  /// A tela seguinte aparece de uma vez, coberta de vinho, e o vinho se desfaz nela
-  /// (ClippoScreenGround com enterFromWelcome).
-  static Route<void> _wineRoute(Widget screen) => PageRouteBuilder<void>(
-        transitionDuration: Duration.zero,
-        reverseTransitionDuration: Duration.zero,
-        pageBuilder: (_, _, _) => screen,
-      );
 
   @override
   Widget build(BuildContext context) {
@@ -83,14 +76,14 @@ class WelcomeScreen extends StatelessWidget {
                         ClippoPrimaryButton.onWine(
                           label: 'Começar',
                           onPressed: () => Navigator.of(context).push(
-                            _wineRoute(const HowItWorksScreen(enterFromWelcome: true)),
+                            ClippoSlideRoute<void>(builder: (_) => const HowItWorksScreen()),
                           ),
                         ),
                         const SizedBox(height: ClippoSpace.spaceS),
                         ClippoTextButton.onWine(
                           label: 'Já tenho conta',
                           onPressed: () => Navigator.of(context).push(
-                            _wineRoute(const SignInScreen(enterFromWelcome: true)),
+                            ClippoSlideRoute<void>(builder: (_) => const SignInScreen()),
                           ),
                         ),
                       ],

@@ -9,7 +9,6 @@ import 'package:clippo/core/widgets/clippo_highlight_tile.dart';
 import 'package:clippo/core/widgets/clippo_password_meter.dart';
 import 'package:clippo/core/widgets/clippo_pill_button.dart';
 import 'package:clippo/core/widgets/clippo_primary_button.dart';
-import 'package:clippo/core/widgets/clippo_screen_ground.dart';
 import 'package:clippo/core/widgets/clippo_screen_title.dart';
 import 'package:clippo/core/widgets/clippo_session_card.dart';
 import 'package:clippo/core/widgets/clippo_text_field.dart';
@@ -133,18 +132,6 @@ void main() {
     await tester.pump();
     expect(find.text('Não bate'), findsNothing);
     expect(find.bySemanticsLabel('A senha confere'), findsOneWidget);
-  });
-
-  testWidgets('entrada vinda da boas-vindas desfaz o vinho e libera o toque', (tester) async {
-    var taps = 0;
-    await tester.pumpWidget(_app(ClippoScreenGround(
-      enterFromWelcome: true,
-      child: ClippoPrimaryButton(label: 'Seguir', onPressed: () => taps++),
-    )));
-    await tester.tap(find.text('Seguir')); // a camada vinho não bloqueia toques
-    expect(taps, 1);
-    await tester.pumpAndSettle();
-    expect(tester.takeException(), isNull);
   });
 
   testWidgets('fileira de avatares mostra os primeiros e o "+N"', (tester) async {

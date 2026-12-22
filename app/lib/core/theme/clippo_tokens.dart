@@ -360,8 +360,11 @@ class ClippoMotion {
   /// Passa um pouco do alvo e volta: as seções da roda saindo do botão.
   static const Curve pop = Cubic(0.2, 1.3, 0.35, 1);
 
-  /// Camada vinho some ao entrar vindo da boas-vindas.
-  static const Duration enterFromWelcome = Duration(milliseconds: 700);
+  /// Troca de tela na entrada (ClippoSlideRoute): a nova desliza da direita.
+  static const Duration pageSlide = Duration(milliseconds: 320);
+
+  /// Quanto a tela que sai recua para a esquerda na troca, em fração da largura.
+  static const double pageSlideRecede = 0.25;
 
   /// Borda de foco do campo, traço do medidor.
   static const Duration focus = Duration(milliseconds: 160);
