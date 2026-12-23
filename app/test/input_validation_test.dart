@@ -73,6 +73,25 @@ void main() {
     });
   });
 
+  group('código da recuperação de senha', () {
+    test('aceita 6 números, com espaços e zeros à esquerda', () {
+      expect(validateResetCode('123456'), isNull);
+      expect(validateResetCode(' 004 217 '), isNull);
+      expect(normalizeResetCode(' 004 217 '), '004217');
+    });
+
+    // As mesmas frases do servidor (backend/functions/test/validation.test.ts).
+    test('vazio pede o código', () {
+      for (final empty in ['', '   ']) {
+        expect(validateResetCode(empty), 'Digite o código que chegou no e-mail.');
+      }
+    });
+
+    for (final bad in ['12345', '1234567', '12a456', '١٢٣٤٥٦']) {
+      test('recusa "$bad"', () => expect(validateResetCode(bad), 'O código tem 6 números.'));
+    }
+  });
+
   group('nome', () {
     test('junta espaços repetidos', () => expect(normalizeName('  Rafael   Silva '), 'Rafael Silva'));
     test('recusa vazio ou longo demais', () {

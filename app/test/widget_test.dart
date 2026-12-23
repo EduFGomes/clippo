@@ -9,6 +9,7 @@ void main() {
   testWidgets('o catálogo de telas abre', (tester) async {
     await tester.pumpWidget(const ClippoApp(home: ScreenCatalog()));
     expect(find.text('Clippo · catálogo de telas'), findsOneWidget);
+    await tester.scrollUntilVisible(find.text('Início'), 200); // a lista só monta o que está à vista
     expect(find.text('Início'), findsOneWidget);
   });
 

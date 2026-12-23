@@ -73,7 +73,7 @@ export const PASSWORD_POLICY = {
 /** Erro de validação com uma mensagem pronta para mostrar ao usuário. */
 export class ValidationError extends Error {
   constructor(
-    readonly field: "email" | "name" | "username" | "birthDate" | "sessionName" | "sessionLocation" | "photo",
+    readonly field: "email" | "code" | "name" | "username" | "birthDate" | "sessionName" | "sessionLocation" | "photo",
     message: string,
   ) {
     super(message);
@@ -102,6 +102,19 @@ export function normalizeEmail(raw: unknown): string {
     !email.includes("..");
   if (!valid) throw new ValidationError("email", "Esse e-mail não parece válido.");
   return email;
+}
+
+/** Código da recuperação de senha: igual a `resetCodeLength` do app. */
+export const RESET_CODE_LENGTH = 6;
+
+/** Só números; espaços são ignorados ("123 456", como a pessoa pode colar). Mesmas regras do app. */
+export function normalizeResetCode(raw: unknown): string {
+  const code = typeof raw === "string" ? raw.replace(/\s+/g, "") : "";
+  if (code.length === 0) throw new ValidationError("code", "Digite o código que chegou no e-mail.");
+  if (code.length !== RESET_CODE_LENGTH || !/^[0-9]+$/.test(code)) {
+    throw new ValidationError("code", `O código tem ${RESET_CODE_LENGTH} números.`);
+  }
+  return code;
 }
 
 /** Tira espaços das pontas e junta espaços repetidos. */

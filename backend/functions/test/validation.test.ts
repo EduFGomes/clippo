@@ -9,6 +9,7 @@ import {
   normalizeEmail,
   normalizeName,
   normalizeProfileUpdate,
+  normalizeResetCode,
   normalizeSessionLocation,
   normalizeSessionName,
   normalizeUsername,
@@ -195,5 +196,20 @@ describe("PASSWORD_POLICY", () => {
 
   it("não obriga quem tem senha antiga (6+) a trocar ao entrar", () => {
     expect(PASSWORD_POLICY.forceUpgradeOnSignin).toBe(false);
+  });
+});
+
+describe("normalizeResetCode", () => {
+  it("aceita 6 números, com espaços e zeros à esquerda", () => {
+    expect(normalizeResetCode("123456")).toBe("123456");
+    expect(normalizeResetCode(" 004 217 ")).toBe("004217");
+  });
+
+  it.each([undefined, null, 123456, "", "   "])("sem código: %s", (value) => {
+    expect(() => normalizeResetCode(value)).toThrow("Digite o código que chegou no e-mail.");
+  });
+
+  it.each(["12345", "1234567", "12a456", "١٢٣٤٥٦"])("recusa %s", (value) => {
+    expect(() => normalizeResetCode(value)).toThrow("O código tem 6 números.");
   });
 });

@@ -5,7 +5,10 @@ import 'package:clippo/core/theme/clippo_tokens.dart';
 import 'package:clippo/core/validation/input_validation.dart';
 import 'package:clippo/core/widgets/clippo_primary_button.dart';
 import 'package:clippo/features/onboarding/screens/complete_profile_screen.dart';
+import 'package:clippo/features/onboarding/screens/forgot_password_screen.dart';
 import 'package:clippo/features/onboarding/screens/how_it_works_screen.dart';
+import 'package:clippo/features/onboarding/screens/new_password_screen.dart';
+import 'package:clippo/features/onboarding/screens/reset_code_screen.dart';
 import 'package:clippo/features/onboarding/screens/sign_in_screen.dart';
 import 'package:clippo/features/onboarding/screens/sign_up_screen.dart';
 import 'package:clippo/features/onboarding/screens/welcome_screen.dart';
@@ -34,6 +37,12 @@ void main() {
     'Como funciona': const HowItWorksScreen(),
     'Criar conta': const SignUpScreen(),
     'Entrar': const SignInScreen(),
+    'Esqueceu a senha': const ForgotPasswordScreen(),
+    'Código da senha': const ResetCodeScreen(
+      email: 'um.nome.bem.comprido.mesmo@dominio.com.br',
+      resendIn: Duration(seconds: 60),
+    ),
+    'Senha nova': const NewPasswordScreen(email: 'voce@email.com', oobCode: 'x'),
     'Complete seu perfil': const CompleteProfileScreen(),
   };
 
@@ -150,21 +159,6 @@ void main() {
     await tester.pump();
     expect(find.text('Informe seu e-mail.'), findsOneWidget);
     expect(find.text('Informe a senha.'), findsOneWidget);
-    expect(tester.takeException(), isNull);
-  });
-
-  testWidgets('"Esqueci a senha" pede um e-mail válido antes de enviar', (tester) async {
-    await _phone(tester);
-    await tester.pumpWidget(_app(const SignInScreen()));
-    await tester.tap(find.text('Esqueci a senha'));
-    await tester.pump();
-    expect(find.text('Informe seu e-mail.'), findsOneWidget);
-    expect(find.text('Informe a senha.'), findsNothing); // só o e-mail importa aqui
-
-    await tester.enterText(find.byType(TextField).first, 'capovill@g');
-    await tester.tap(find.text('Esqueci a senha'));
-    await tester.pump();
-    expect(find.text('Esse e-mail não parece válido.'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 

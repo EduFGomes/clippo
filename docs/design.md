@@ -79,9 +79,18 @@ Use exatamente assim.
 | Entrar — título | DE VOLTA / AO JOGO. · Seus highlights estão te esperando. |
 | Entrar — campos | E-mail (voce@email.com) · Senha (sua senha) |
 | Entrar — erro | E-mail ou senha incorretos. |
-| Entrar — link | Esqueci a senha *(enviando: Enviando…)* |
-| Entrar — link enviado | Se esse e-mail tem conta, o link para criar outra senha já foi. |
+| Entrar — link | Esqueci a senha |
 | Entrar — rodapé | Entrar · Ainda não tem conta? Criar conta |
+| Esqueceu a senha — título | ESQUECEU / A SENHA? · Mandamos um código para o seu e-mail. |
+| Esqueceu a senha — campo e botão | E-mail (voce@email.com) · Enviar código |
+| Código — título | CONFIRA / SEU E-MAIL. · Se voce@email.com tem conta no Clippo, o código já foi. Ele vale por 10 minutos. |
+| Código — reenviar | Não chegou? Olhe também o spam. · Reenviar código em 42s · Reenviar código · Enviando… · Código novo enviado. O anterior não vale mais. |
+| Código — rodapé | Continuar · E-mail errado? Corrigir |
+| Código — erros | Código errado. Confira o e-mail mais recente. · Esse código não vale mais. Peça outro. · Muitas tentativas erradas. Peça outro código. · Você pediu muitos códigos. Espere um pouco e tente de novo. · Não deu para enviar o e-mail. Tente de novo daqui a pouco. |
+| Senha nova — título | SENHA / NOVA. · Salvou, você já entra no Clippo. |
+| Senha nova — campos e botão | Senha nova (mínimo de 8 caracteres) · Confirme a senha (repita a senha) · Salvar senha *(trocou, mas não entrou: Entrar)* |
+| Senha nova — erros | O tempo para trocar a senha acabou. Volte e peça outro código. · Senha trocada, mas não deu para entrar. *(+ o motivo)* |
+| E-mail do código | Seu código para criar outra senha · Digite no app. Ele vale por 10 minutos. · Não passe este código para ninguém. O Clippo nunca vai pedir isso por mensagem. · Se não foi você, ignore este e-mail: sua senha continua a mesma. |
 | Completar perfil — título | QUASE / LÁ. · Escolha como seus amigos vão te achar. |
 | Completar perfil — campos | Nome · Nome de usuário (@, letras, números, "_" e ".") · Data de nascimento (dd/mm/aaaa, digitada; teclado numérico) |
 | Completar perfil — nota da data | Não aparece no seu perfil. Usamos só para estatísticas gerais. |
@@ -96,6 +105,7 @@ Use exatamente assim.
 | E-mail | Informe seu e-mail. · Esse e-mail não parece válido. |
 | Senha | Informe a senha. · Use uma senha com pelo menos 8 caracteres. · Use letra maiúscula, minúscula e número na senha. · A senha pode ter até 128 caracteres. |
 | Confirmação | Repita a senha. · As senhas não são iguais. |
+| Código da senha | Digite o código que chegou no e-mail. · O código tem 6 números. |
 | Nome | Informe seu nome. · O nome pode ter até 50 caracteres. |
 | Nome de usuário | Escolha um nome de usuário. · O nome de usuário precisa ter de 3 a 20 caracteres. · Use só letras sem acento, números, "_" e ".". · O ponto não pode ficar no começo, no fim ou repetido. |
 | Data de nascimento | Informe a data de nascimento. · Data de nascimento inválida. |
@@ -194,7 +204,7 @@ Termo na interface (PT-BR) → nome no código (EN). Use sempre o nome em inglê
 | Gravação (tela/fluxo) | `Capture` | Estados: `preparing`, `recording`, `saved`, `finishing`. |
 | Início (tela) | `Home` | |
 | Amigos (tela) | `Friends` | |
-| Entrada (telas) | `onboarding` | Boas-vindas `Welcome`, Como funciona `HowItWorks`, Criar conta `SignUp`, Entrar `SignIn`, Complete seu perfil `CompleteProfile`. |
+| Entrada (telas) | `onboarding` | Boas-vindas `Welcome`, Como funciona `HowItWorks`, Criar conta `SignUp`, Entrar `SignIn`, Esqueceu a senha `ForgotPassword`, Código `ResetCode`, Senha nova `NewPassword`, Complete seu perfil `CompleteProfile`. |
 
 ---
 
@@ -347,7 +357,7 @@ Sem sombras, vidro ou desfoque. Profundidade vem de `surface` sobre `background`
 | `standbyPulse` · `savedBanner` · `stopControls` | 2,6 s · 2,6 s · 3,2 s | Gravação: ciclo do ponto pulsante · aviso "Highlight salvo" · controles após um toque |
 | `playerControls` | 3,2 s | Player: tempo até os controles sumirem com o vídeo tocando (16/11/2026) |
 
-Entre as telas de entrada (Boas-vindas, Como funciona, Entrar, Criar conta), a troca é um deslize para o lado: a tela nova entra pela direita e a atual recua um pouco para a esquerda; voltar faz o inverso. Substituiu em 22/12/2026 a camada vinho que se desfazia em 700 ms. O resto do app usa a transição normal do Android. Com "reduzir movimento" (`MediaQuery.disableAnimations`), a troca da entrada é direta.
+Entre as telas de entrada (Boas-vindas, Como funciona, Entrar, Criar conta e as três de Esqueci a senha), a troca é um deslize para o lado: a tela nova entra pela direita e a atual recua um pouco para a esquerda; voltar faz o inverso. Substituiu em 22/12/2026 a camada vinho que se desfazia em 700 ms. O resto do app usa a transição normal do Android. Com "reduzir movimento" (`MediaQuery.disableAnimations`), a troca da entrada é direta.
 
 ### 3.6 Ícones
 
@@ -388,6 +398,7 @@ Ficam em [`app/lib/core/widgets/`](../app/lib/core/widgets/), um arquivo por com
   - **Senha** (`ClippoTextField.password`): botão do olho à direita (`control`, transparente, ícone 20 em `textLabel`) alterna mostrar/ocultar, com a semântica "Mostrar senha" / "Ocultar senha".
   - **Confirmação** (`ClippoTextField.confirmation`, recebe o controller da senha): à direita, círculo `check` em `accent` com ✓ (traço 3) em `onPrimary` quando igual à senha; "Não bate" em `label` / `error` quando o tamanho já alcançou o da senha e é diferente.
   - **Mensagem de erro geral:** `label` / `error`, abaixo dos campos.
+- **`ClippoCodeField(controller, length, onCompleted, errorText)`** — código curto que chega por e-mail, um número por caixa: caixas `surface` de altura `buttonHeight`, `radiusField`, `spaceS` entre elas, número em `titleS` com algarismos de largura fixa. Borda 1,5 em `accent` na caixa da vez, em `error` em todas com erro (mensagem em `label` / `error` embaixo). Por baixo é um campo só: aceita colar ("Seu código: 004 217"), abre o teclado numérico e avisa em `onCompleted` quando o último número entra. Leitor de tela: "Código de 6 números". Desde 22/12/2026.
 - **`ClippoPasswordMeter(password)`** — 4 traços de espessura `meter`, largura flexível, `radiusPill`, `spaceXs` entre eles, um por exigência da senha nova (8+ caracteres, maiúscula, minúscula, número): aceso em `accent` quando cumprida, em `line` quando não. Legenda à direita em `label`, com o que falta ("8+ caracteres", "falta maiúscula"…) em `textMuted` ou "Pronto" em `accent`; a legenda é região viva para o leitor de tela. Fica 10 dp abaixo do campo de senha, com recuo lateral de 6.
 - **`ClippoStepList(steps, highlightIndex)`** — uma linha por passo: círculo `step` com número em Archivo 600 15 e contorno 1,5 em `outline`; o destacado é preenchido em `accent`, número em `onPrimary`; linha vertical 1,5 em `line` ligando os círculos; texto a `spaceL`: título `titleS`, descrição `body` / `textMuted` 6 dp abaixo; 36 dp entre passos. Cada passo é um `ClippoStep(title, description, titleAccent)`; `titleAccent` é o trecho final do título em `accent` (o "\ o /").
 - **`ClippoAvatar(name, photoUrl?, size, ring?)`** — foto redonda de uma pessoa. Sem foto, mostra a inicial do nome em `textMuted` sobre `controlSoft`; a inicial fica atrás da foto, então ela reaparece se a imagem não carregar. `ring` desenha um anel da cor do fundo, para separar avatares sobrepostos. Tamanhos: `avatar` na lista, `avatarLarge` no topo da Início.

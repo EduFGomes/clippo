@@ -69,6 +69,21 @@ String? validatePasswordConfirmation(String password, String confirmation) {
   return confirmation == password ? null : 'As senhas não são iguais.';
 }
 
+/// Código da recuperação de senha: o mesmo tamanho de RESET_CODE_LENGTH do servidor.
+const int resetCodeLength = 6;
+
+/// Sem espaços: "123 456" vira "123456".
+String normalizeResetCode(String raw) => raw.replaceAll(RegExp(r'\s+'), '');
+
+String? validateResetCode(String raw) {
+  final code = normalizeResetCode(raw);
+  if (code.isEmpty) return 'Digite o código que chegou no e-mail.';
+  if (code.length != resetCodeLength || !RegExp(r'^[0-9]+$').hasMatch(code)) {
+    return 'O código tem $resetCodeLength números.';
+  }
+  return null;
+}
+
 /// Tira espaços das pontas e junta espaços repetidos.
 String normalizeName(String raw) => raw.trim().replaceAll(RegExp(r'\s+'), ' ');
 

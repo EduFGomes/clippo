@@ -228,7 +228,10 @@ O app abre aqui quando ninguém está logado. Quem está logado sem perfil cai d
 | **Boas-vindas** | Primeira impressão; ensinar o gesto antes de tudo | Nome Clippo, **\ o /** grande, "Levantou os braços, / o lance está salvo." | "Começar" → Como funciona · "Já tenho conta" → Entrar |
 | **Como funciona** | O gesto em 3 passos | "Três passos. / Zero toques." e os passos: Apoie o celular · Jogue normalmente · Fez um lance bom? \ o / | Voltar → Boas-vindas · "Criar conta" → Criar conta · "Já tenho conta" → Entrar |
 | **Criar conta** | Criar conta com e-mail e senha | E-mail, Senha (com medidor das exigências: 8+ caracteres, maiúscula, minúscula, número), Confirme a senha (✓ quando igual, "Não bate" quando diferente) | Voltar → Como funciona · "Criar conta" → Complete seu perfil · "Já tem conta? Entrar" → Entrar |
-| **Entrar** | Entrar com e-mail e senha | E-mail, Senha, "Esqueci a senha" 🟡 *(fluxo mínimo: manda o e-mail padrão do Firebase para o endereço digitado)* | Voltar → Boas-vindas · "Entrar" → Início · "Ainda não tem conta? Criar conta" → Criar conta |
+| **Entrar** | Entrar com e-mail e senha | E-mail, Senha, "Esqueci a senha" | Voltar → Boas-vindas · "Entrar" → Início · "Esqueci a senha" → Esqueceu a senha · "Ainda não tem conta? Criar conta" → Criar conta |
+| **Esqueceu a senha** | Pedir o código para criar outra senha | E-mail (vem preenchido com o que foi digitado em Entrar) | Voltar → Entrar · "Enviar código" → Código |
+| **Código** | Provar que o e-mail é da pessoa | Para qual e-mail foi, 6 números (digitados ou colados; o último já confere), "Reenviar código" com contagem de 60 s | Voltar ou "E-mail errado? Corrigir" → Esqueceu a senha · código certo → Senha nova |
+| **Senha nova** | Criar a senha nova e entrar | Senha nova (com o medidor de Criar conta), Confirme a senha | Voltar → Esqueceu a senha · "Salvar senha" → Início (ou Complete seu perfil) |
 | **Complete seu perfil** | Dados públicos e data de nascimento | Nome, Nome de usuário (@), Data de nascimento (digitada, dd/mm/aaaa: as barras entram sozinhas) | "Continuar" → Início · "Sair" → Boas-vindas |
 
 **Estados**
@@ -379,7 +382,7 @@ Início → Sessão → Gravação (A–D) são o núcleo da proposta e precisam
 | Participantes na gravação | ~~Chips sem aceite?~~ Novo plano: botão "gravando com" para juntar sessões sem convite, observadores no fim e convite com aceite (12/11/2026, a fazer). |
 | Permissões de sessão | ~~Participantes podem sair?~~ Podem; e passam a aceitar o convite, que o dono pode desfazer (12/11/2026). |
 | Menu de amigo | ~~Quais ações?~~ Ver perfil e Remover (12/11/2026). |
-| Recuperação de senha | "Esqueci a senha" manda o e-mail padrão do Firebase (10/11/2026). Falta decidir o texto do e-mail e se a nova senha é criada dentro do app. |
+| Recuperação de senha | Por código no e-mail, toda dentro do app (22/12/2026). Os e-mails saem do Gmail do Clippo ([arquitetura.md](arquitetura.md#recuperação-de-senha-d20)). |
 | Tela de permissões | ~~Quando pedir?~~ Câmera e microfone ao entrar na Gravação; localização só no "Usar localização atual" (12/11/2026). |
 | Privacidade | Escrever a política de privacidade completa (o cadastro mostra um resumo provisório). |
 | Favoritos e retenção | Vídeos apagados depois de 60 dias, menos os favoritos (12/11/2026). Favoritar existe desde 16/11/2026 (R18–R22); falta a limpeza, que deve pular os lances com `favoriteCount > 0`. |

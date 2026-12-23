@@ -36,6 +36,12 @@
   ],
   "fieldOverrides": [
     {
+      "collectionGroup": "passwordResets",
+      "fieldPath": "purgeAt",
+      "ttl": true,
+      "indexes": []
+    },
+    {
       "collectionGroup": "likes",
       "fieldPath": "uid",
       "indexes": [
