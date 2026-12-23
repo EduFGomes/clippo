@@ -22,6 +22,7 @@ dependencies:
   gal: ^2.3.3
   geocoding: ^5.0.1
   geolocator: ^14.1.2
+  google_sign_in: ^7.2.0
   image_picker: ^1.2.4
   path_provider: ^2.1.6
   share_plus: ^13.3.1
@@ -46,6 +47,8 @@ flutter:
     # Ícones da marca (grade 24, stroke="currentColor"), desenhados com flutter_svg.
     # Lista e regras em docs/design.md › 3.6 Ícones.
     - assets/icons/
+    # O "G" oficial do botão "Continuar com Google" (docs/design.md › Componentes).
+    - assets/images/
 
   # Fontes do design (Google Fonts, licença OFL), embutidas para funcionar sem internet.
   # Nomes das famílias usados em lib/core/theme/clippo_tokens.dart.

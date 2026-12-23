@@ -5,6 +5,8 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:cloud_functions/cloud_functions.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_storage/firebase_storage.dart';
+import 'package:flutter/foundation.dart' show debugPrint, kReleaseMode;
+import 'package:google_sign_in/google_sign_in.dart';
 
 import 'package:clippo/core/data/user_profile.dart';
 import 'package:clippo/core/firebase/firebase_setup.dart';
@@ -38,16 +40,19 @@ class AuthRepository {
     FirebaseFirestore? firestore,
     FirebaseFunctions? functions,
     FirebaseStorage? storage,
+    GoogleSignIn? google,
   })  : _auth = auth ?? FirebaseAuth.instance,
         _firestore = firestore ?? FirebaseFirestore.instance,
         _functions = functions ?? FirebaseFunctions.instanceFor(region: functionsRegion),
-        _storage = (() => storage ?? FirebaseStorage.instance);
+        _storage = (() => storage ?? FirebaseStorage.instance),
+        _google = google ?? GoogleSignIn.instance;
 
   final FirebaseAuth _auth;
   final FirebaseFirestore _firestore;
   final FirebaseFunctions _functions;
   /// O Storage só é aberto quando a foto sobe (os testes do login não precisam dele).
   final FirebaseStorage Function() _storage;
+  final GoogleSignIn _google;
 
   /// Troca a foto do perfil: valida (tipo e tamanho, as regras do servidor), envia para
   /// `users/{uid}/avatar` no Storage e chama a Function setProfilePhoto, que grava o endereço no
@@ -110,6 +115,74 @@ class AuthRepository {
       await _auth.createUserWithEmailAndPassword(email: normalizeEmail(email), password: password);
     } on FirebaseAuthException catch (e) {
       throw _translateAuthError(e);
+    }
+  }
+
+  /// "Continuar com Google": abre a escolha de conta do Android e entra no Firebase com ela. Vale
+  /// para quem já tem conta e para quem é novo (o AuthGate decide a próxima tela).
+  ///
+  /// Devolve false se a pessoa fechou a escolha: não é erro, a tela não mostra nada.
+  ///
+  /// Mesmo e-mail de uma conta com senha: o Firebase mantém a conta (uid e dados) e troca o jeito de
+  /// entrar para o Google; a senha antiga deixa de valer (docs/arquitetura.md › Entrar com Google).
+  Future<bool> signInWithGoogle() async {
+    final String? idToken;
+    try {
+      await _prepareGoogle();
+      idToken = (await _google.authenticate()).authentication.idToken;
+    } on GoogleSignInException catch (e) {
+      _logGoogle(e);
+      if (e.code == GoogleSignInExceptionCode.canceled) return false;
+      throw _googleUnavailable;
+    }
+    if (idToken == null) throw _googleUnavailable;
+    try {
+      await _auth.signInWithCredential(GoogleAuthProvider.credential(idToken: idToken));
+      return true;
+    } on FirebaseAuthException catch (e) {
+      throw _translateGoogleAuthError(e);
+    }
+  }
+
+  static const _googleUnavailable =
+      AuthFailure('Não deu para entrar com o Google. Confira a internet e tente de novo.');
+
+  Future<void>? _googleReady;
+
+  /// O plugin pede `initialize` uma vez só, antes de tudo. Se falhar, a próxima chamada tenta de novo.
+  Future<void> _prepareGoogle() async {
+    try {
+      await (_googleReady ??= _google.initialize());
+    } catch (_) {
+      _googleReady = null;
+      rethrow;
+    }
+  }
+
+  /// SHA-1 não cadastrado ou cliente errado também chegam como "canceled", e a tela não mostra
+  /// nada: este log é o único jeito de perceber. Sem e-mail, e fora do app publicado.
+  static void _logGoogle(GoogleSignInException e) {
+    if (kReleaseMode) return;
+    final description = (e.description ?? '').replaceAll(RegExp(r'\S+@\S+'), '<e-mail>');
+    debugPrint('Entrar com Google: ${e.code.name} · $description '
+        '(se ninguém cancelou, confira o SHA-1 em docs/arquitetura.md › Entrar com Google)');
+  }
+
+  /// Sai também do Google, para dar para escolher outra conta depois. Com [revoke], desfaz a
+  /// ligação da conta Google com o Clippo. Falhar aqui não impede de sair do Clippo.
+  Future<void> _leaveGoogle({bool revoke = false}) async {
+    try {
+      await _prepareGoogle();
+      if (revoke) {
+        try {
+          return await _google.disconnect(); // já inclui o signOut
+        } catch (_) {
+          // Sem internet, por exemplo: pelo menos sai neste celular.
+        }
+      }
+      await _google.signOut();
+    } catch (_) {
+      // Celular sem os serviços do Google: não há de onde sair.
     }
   }
 
@@ -190,9 +263,13 @@ class AuthRepository {
       throw AuthFailure(e.message ?? 'Não foi possível excluir a conta. Tente de novo.');
     }
     await _auth.signOut();
+    await _leaveGoogle(revoke: true);
   }
 
-  Future<void> signOut() => _auth.signOut();
+  Future<void> signOut() async {
+    await _auth.signOut();
+    await _leaveGoogle();
+  }
 
   /// Quanto a abertura do app espera o servidor antes de usar o que está guardado no celular.
   static const Duration profileCheckTimeout = Duration(seconds: 6);
@@ -301,9 +378,23 @@ class AuthRepository {
     if (error != null) throw AuthFailure(error, field: field);
   }
 
+  /// Recusa da função de bloqueio validateNewAccount (backend), que hoje só confere o e-mail.
+  static bool _isBlocked(FirebaseAuthException e) =>
+      e.code.contains('blocking') || (e.message ?? '').contains('BLOCKING_FUNCTION');
+
+  /// Sem campo para marcar: com o Google, ninguém digitou e-mail nem senha.
+  static AuthFailure _translateGoogleAuthError(FirebaseAuthException e) {
+    if (_isBlocked(e)) return const AuthFailure('Esse e-mail não parece válido.');
+    return switch (e.code) {
+      'network-request-failed' => const AuthFailure('Sem conexão. Confira a internet e tente de novo.'),
+      'user-disabled' => const AuthFailure('Essa conta foi desativada.'),
+      'too-many-requests' => const AuthFailure('Muitas tentativas. Espere um pouco e tente de novo.'),
+      _ => const AuthFailure('Não deu para entrar com o Google. Tente de novo.'),
+    };
+  }
+
   AuthFailure _translateAuthError(FirebaseAuthException e) {
-    // Recusa da função de bloqueio validateNewAccount (backend), que hoje só confere o e-mail.
-    if (e.code.contains('blocking') || (e.message ?? '').contains('BLOCKING_FUNCTION')) {
+    if (_isBlocked(e)) {
       return const AuthFailure('Esse e-mail não parece válido.', field: 'email');
     }
     switch (e.code) {

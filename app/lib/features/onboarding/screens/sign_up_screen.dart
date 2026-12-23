@@ -4,6 +4,7 @@ import 'package:clippo/core/data/auth_repository.dart';
 import 'package:clippo/core/theme/clippo_tokens.dart';
 import 'package:clippo/core/validation/input_validation.dart';
 import 'package:clippo/core/widgets/clippo_back_button.dart';
+import 'package:clippo/core/widgets/clippo_google_button.dart';
 import 'package:clippo/core/widgets/clippo_link_line.dart';
 import 'package:clippo/core/widgets/clippo_password_meter.dart';
 import 'package:clippo/core/widgets/clippo_primary_button.dart';
@@ -13,10 +14,13 @@ import 'package:clippo/core/widgets/clippo_slide_route.dart';
 import 'package:clippo/core/widgets/clippo_text_field.dart';
 import 'package:clippo/features/onboarding/screens/sign_in_screen.dart';
 
-/// Entrada · Criar conta com e-mail e senha.
+/// Entrada · Criar conta com e-mail e senha ou com a conta Google.
 /// Depois que a conta nasce no Firebase Auth, o AuthGate leva para "Complete seu perfil".
 class SignUpScreen extends StatefulWidget {
-  const SignUpScreen({super.key});
+  const SignUpScreen({super.key, this.repository});
+
+  /// Nulo = `authRepository` (os testes trocam).
+  final AuthRepository? repository;
 
   @override
   State<SignUpScreen> createState() => _SignUpScreenState();
@@ -28,6 +32,12 @@ class _SignUpScreenState extends State<SignUpScreen> {
   final _confirm = TextEditingController();
   final _emailFocus = FocusNode();
   bool _loading = false;
+  bool _googleLoading = false;
+
+  /// Um jeito de entrar por vez.
+  bool get _busy => _loading || _googleLoading;
+
+  AuthRepository get _repository => widget.repository ?? authRepository;
 
   /// Erro de cada campo (validação do app ou resposta do Firebase).
   final Map<String, String> _fieldErrors = {};
@@ -77,6 +87,7 @@ class _SignUpScreenState extends State<SignUpScreen> {
   }
 
   Future<void> _submit() async {
+    if (_busy) return;
     final errors = <String, String?>{
       'email': validateEmail(_email.text),
       'password': validateNewPassword(_password.text),
@@ -92,7 +103,7 @@ class _SignUpScreenState extends State<SignUpScreen> {
 
     setState(() => _loading = true);
     try {
-      await authRepository.signUp(email: _email.text, password: _password.text);
+      await _repository.signUp(email: _email.text, password: _password.text);
       if (mounted) Navigator.of(context).popUntil((route) => route.isFirst);
     } on AuthFailure catch (e) {
       setState(() {
@@ -104,6 +115,23 @@ class _SignUpScreenState extends State<SignUpScreen> {
       });
     } finally {
       if (mounted) setState(() => _loading = false);
+    }
+  }
+
+  Future<void> _continueWithGoogle() async {
+    if (_busy) return;
+    setState(() {
+      _fieldErrors.clear();
+      _error = null;
+      _googleLoading = true;
+    });
+    try {
+      final signedIn = await _repository.signInWithGoogle();
+      if (signedIn && mounted) Navigator.of(context).popUntil((route) => route.isFirst);
+    } on AuthFailure catch (e) {
+      if (mounted) setState(() => _error = e.message);
+    } finally {
+      if (mounted) setState(() => _googleLoading = false);
     }
   }
 
@@ -120,12 +148,14 @@ class _SignUpScreenState extends State<SignUpScreen> {
             loading: _loading,
             onPressed: _submit,
           ),
+          const SizedBox(height: ClippoSpace.spaceM),
+          ClippoGoogleButton(loading: _googleLoading, onPressed: _continueWithGoogle),
           const SizedBox(height: ClippoSpace.spaceS),
           ClippoLinkLine(
             prefix: 'Já tem conta?',
             action: 'Entrar',
             onPressed: () => Navigator.of(context).pushReplacement(
-              ClippoSlideRoute<void>(builder: (_) => const SignInScreen()),
+              ClippoSlideRoute<void>(builder: (_) => SignInScreen(repository: widget.repository)),
             ),
           ),
         ],
@@ -176,7 +206,7 @@ class _SignUpScreenState extends State<SignUpScreen> {
             errorText: _fieldErrors['confirm'],
             onChanged: (_) => _clearError('confirm'),
             onSubmitted: (_) {
-              if (_valid && !_loading) _submit();
+              if (_valid) _submit();
             },
           ),
           if (_error != null) ...[

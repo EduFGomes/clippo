@@ -21,10 +21,18 @@ const String clippoPrivacySummary =
     'Para apagar tudo, use Perfil › Excluir conta.';
 
 /// Entrada · Complete seu perfil (não desenhada na C; segue o padrão das outras telas).
-/// Vale para quem criou conta por e-mail e, no futuro, pelo Google.
+/// Vale para quem criou conta por e-mail e pelo Google (que já traz o nome).
 /// Envia os dados para a Cloud Function completeProfile, que valida e grava no Firestore.
 class CompleteProfileScreen extends StatefulWidget {
-  const CompleteProfileScreen({super.key, this.onCompleted, this.usernameTaken});
+  const CompleteProfileScreen({
+    super.key,
+    this.initialName = '',
+    this.onCompleted,
+    this.usernameTaken,
+  });
+
+  /// O nome que já vem preenchido (o da conta Google); a pessoa pode mudar.
+  final String initialName;
 
   /// Confere se o @ já é de outra pessoa ao sair do campo. Nulo = o do `authRepository`
   /// (com alguém logado); sem login (catálogo, testes), não confere.
@@ -38,7 +46,7 @@ class CompleteProfileScreen extends StatefulWidget {
 }
 
 class _CompleteProfileScreenState extends State<CompleteProfileScreen> {
-  final _name = TextEditingController();
+  late final _name = TextEditingController(text: widget.initialName.trim());
   final _username = TextEditingController();
   /// Digitada como "dd/mm/aaaa" (a máscara põe as barras). O seletor de calendário saiu em
   /// 10/11/2026: para data de nascimento, caçar o ano no calendário era pior que digitar.
