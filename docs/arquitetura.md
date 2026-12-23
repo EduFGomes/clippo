@@ -54,7 +54,7 @@ Estado atual. Coleções novas entram aqui **antes** de serem implementadas.
 | Coleção / documento | Campos | Quem lê | Quem grava |
 |---|---|---|---|
 | `users/{uid}` — perfil público | `name` string · `username` string · `photoUrl` string\|null · `stats` {`sessions`, `highlights`, `friends`} números · `createdAt` timestamp · `updatedAt` timestamp (só depois de editar) | Qualquer usuário logado, **um documento por vez** (ninguém lista a coleção) | Só Functions (`completeProfile`; `updateProfile` muda `name`/`username`; `setProfilePhoto` muda `photoUrl`; `stats` atualizado pelas Functions de sessão e de amizade) |
-| `usernames/{username}` — trava do @ único | `uid` string · `createdAt` timestamp | Qualquer usuário logado, **um @ exato por vez** (é a busca da tela Amigos) | Só Functions (`completeProfile`; `updateProfile` libera o antigo e reserva o novo na mesma transação) |
+| `usernames/{@ em minúsculas}` — trava do @ único | `uid` string · `createdAt` timestamp | Qualquer usuário logado, **um @ exato por vez** (é a busca da tela Amigos) | Só Functions (`completeProfile`; `updateProfile` libera o antigo e reserva o novo na mesma transação) |
 | `friendships/{uidA_uidB}` — amizade ou pedido (D16) | `uids` [uidA, uidB] em ordem · `status` `pending`\|`accepted` · `requestedBy` · `requestedTo` · `profiles` {uid: {`name`, `username`, `photoUrl`}} · `createdAt` · `updatedAt` · `acceptedAt` timestamp\|null | Só as duas pessoas | Só Functions (`sendFriendRequest`, `acceptFriendRequest`, `removeFriend`; `updateProfile` regrava `profiles.{uid}`) |
 | `sessionMergeRequests/{intoId__fromId}` — pedido para juntar sessões (D18) | `uids` [quem pediu, dono da outra] · `intoSessionId` · `fromSessionId` · `requestedBy` · `requestedTo` · `intoName` · `fromName` · `createdAt` | Só as duas pessoas | Só Functions (`requestSessionMerge`, `acceptSessionMerge`, `cancelSessionMerge`) |
 | `userPrivate/{uid}` — dados privados | `birthDate` string `AAAA-MM-DD` · `createdAt` timestamp | Só o dono | Só Functions (`completeProfile`) |
@@ -68,7 +68,8 @@ Estado atual. Coleções novas entram aqui **antes** de serem implementadas.
 Regras de modelagem:
 - O **e-mail fica só no Firebase Auth**, nunca no Firestore.
 - Dado pessoal só com finalidade clara (LGPD, minimização). A data de nascimento existe só para estatísticas agregadas.
-- `@usuário` normalizado: minúsculas, 3–20 caracteres, `a–z 0–9 _ .`, sem ponto no começo/fim nem `..`.
+- `@usuário`: 3–20 caracteres, `a–z A–Z 0–9 _ .`, sem espaço, sem ponto no começo/fim nem `..`. O campo onde a pessoa escolhe o @ nem deixa o espaço entrar (`UsernameInputFormatter`).
+- **Maiúsculas (23/12/2026):** `users.username` guarda e mostra o @ como a pessoa escreveu, mas `Rafa` e `rafa` são o mesmo nome. O ID em `usernames/` é sempre o @ em **minúsculas** (`usernameKey`, no app e no servidor), e todo caminho `usernames/` passa por essa função. Assim ninguém se passa por outra pessoa trocando uma letra, a busca de Amigos acha com qualquer combinação de maiúsculas, e os @ antigos (todos em minúsculas) continuam valendo sem migração. Trocar só as maiúsculas do próprio @ muda o perfil e as cópias, não a trava.
 - Unicidade garantida pelo **ID do documento** em `usernames/`, criado dentro de transação (sem condição de corrida).
 
 - **Participante não é coleção.** A lista fica no próprio documento da sessão (`participantIds`), porque é a única forma de responder "as sessões de que eu participo" em **uma** consulta.
@@ -144,7 +145,7 @@ suba no PR. O `keytool` vem com o Java (no Windows, `C:\Program Files\Java\<vers
 4. **Limites contra spam:** até 50 pedidos esperando resposta e até 500 amigos por pessoa.
 
 Telas: **amigos** = `uids` contém eu e `status == accepted`; **pedidos recebidos** = o mesmo com
-`requestedTo == eu` e `status == pending`. A busca da tela Amigos é por **@ exato** (ninguém lista
+`requestedTo == eu` e `status == pending`. A busca da tela Amigos é por **@ exato**, sem diferença de maiúsculas (ninguém lista
 `users/` nem `usernames/`, para um script não baixar a base inteira); filtrar por nome é só dentro da
 lista de amigos já carregada. Desde 11/11/2026 a própria busca da lista procura o @ exato quando o texto
 começa com "@" ou nenhum amigo bate (uma leitura de `usernames/{@}` depois de `searchDebounce`), e mostra

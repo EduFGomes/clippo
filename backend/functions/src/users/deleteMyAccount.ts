@@ -22,6 +22,7 @@ import { deleteSessionAs } from "../sessions/deleteSession";
 import { leaveSessionAs } from "../sessions/leaveSession";
 import { mergedFromOf, mergedIntoOf } from "../sessions/sessionDocs";
 import { bucket, db } from "../shared/admin";
+import { usernameKey } from "./validation";
 
 export const deleteMyAccount = onCall<unknown, Promise<{ deleted: true }>>(CALLABLE_OPTIONS, async (request) => {
   const uid = request.auth?.uid;
@@ -75,7 +76,7 @@ export const deleteMyAccount = onCall<unknown, Promise<{ deleted: true }>>(CALLA
   await db().runTransaction(async (tx) => {
     const user = await tx.get(userRef);
     const username = user.get("username") as string | undefined;
-    const usernameRef = username ? db().doc(`usernames/${username}`) : null;
+    const usernameRef = username ? db().doc(`usernames/${usernameKey(username)}`) : null;
     const usernameSnap = usernameRef ? await tx.get(usernameRef) : null;
     if (usernameRef && usernameSnap?.exists && usernameSnap.get("uid") === uid) tx.delete(usernameRef);
     tx.delete(userRef);

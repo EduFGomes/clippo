@@ -283,6 +283,27 @@ void main() {
     expect(find.text('Pedido enviado para Pedro. Quando aceitar, vocês viram amigos.'), findsOneWidget);
   });
 
+  testWidgets('a busca não liga para maiúsculas: nem no que se digita, nem no @ do amigo', (tester) async {
+    _phone(tester);
+    const caio = Friend(uid: 'caio', name: 'Zé', username: 'CaioMelo');
+    final repo = _FakeFriendsRepository();
+    await tester.pumpWidget(_app(_screen(repo, friendships: Stream.value([_accepted(caio), _accepted(_bruno)]))));
+    await tester.pumpAndSettle();
+
+    // Parte do @, em outra combinação de maiúsculas, acha o amigo.
+    await tester.enterText(find.byType(TextField).first, 'cAIOm');
+    await tester.pumpAndSettle();
+    expect(find.text('Zé'), findsOneWidget);
+    expect(find.text('Bruno Lima'), findsNothing);
+
+    // O @ inteiro já é de um amigo: não procura de novo no Clippo.
+    await tester.enterText(find.byType(TextField).first, '@CAIOMELO');
+    await tester.pump(ClippoMotion.searchDebounce);
+    await tester.pumpAndSettle();
+    expect(find.text('Zé'), findsOneWidget);
+    expect(repo.calls, isEmpty);
+  });
+
   testWidgets('@ inválido mostra o erro embaixo do campo sem chamar nada', (tester) async {
     _phone(tester);
     final repo = _FakeFriendsRepository();

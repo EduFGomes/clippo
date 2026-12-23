@@ -96,13 +96,12 @@ class FriendsRepository {
     });
   }
 
-  /// Procura alguém pelo @ exato (com ou sem "@"). Nulo quando ninguém usa esse @.
+  /// Procura alguém pelo @ exato (com ou sem "@"; maiúsculas não fazem diferença). Nulo quando ninguém usa esse @.
   Future<Friend?> findByUsername(String raw) async {
     final error = validateUsername(raw);
     if (error != null) throw FriendsFailure(error, code: 'username');
-    final username = normalizeUsername(raw);
     try {
-      final lock = await _firestore().doc('usernames/$username').get();
+      final lock = await _firestore().doc('usernames/${usernameKey(raw)}').get();
       final uid = lock.data()?['uid'] as String?;
       if (uid == null) return null;
       final profile = await _firestore().doc('users/$uid').get();

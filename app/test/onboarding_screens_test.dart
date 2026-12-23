@@ -114,7 +114,7 @@ void main() {
     await tester.pumpWidget(_app(CompleteProfileScreen(
       usernameTaken: (username) async {
         asked.add(username);
-        return username == 'rafa';
+        return username == 'Rafa';
       },
     )));
     final fields = find.byType(TextField);
@@ -122,21 +122,33 @@ void main() {
     await tester.enterText(fields.at(1), '@Rafa');
     await tester.tap(fields.at(2));
     await tester.pumpAndSettle();
-    expect(asked, ['rafa']);
+    expect(asked, ['Rafa']);
     expect(find.text(usernameTakenMessage), findsOneWidget);
 
     // Formato errado nem chega a perguntar.
     await tester.enterText(fields.at(1), 'ra..fa');
     await tester.tap(fields.at(0));
     await tester.pumpAndSettle();
-    expect(asked, ['rafa']);
+    expect(asked, ['Rafa']);
     expect(find.text('O ponto não pode ficar no começo, no fim ou repetido.'), findsOneWidget);
 
     await tester.enterText(fields.at(1), 'rafa.costa');
     await tester.tap(fields.at(2));
     await tester.pumpAndSettle();
-    expect(asked, ['rafa', 'rafa.costa']);
+    expect(asked, ['Rafa', 'rafa.costa']);
     expect(find.text(usernameTakenMessage), findsNothing);
+  });
+
+  testWidgets('Complete seu perfil não deixa o espaço entrar no @, mas deixa no nome', (tester) async {
+    await _phone(tester);
+    await tester.pumpWidget(_app(const CompleteProfileScreen()));
+    final fields = find.byType(TextField);
+
+    await tester.enterText(fields.at(0), 'Rafa Costa');
+    await tester.enterText(fields.at(1), ' rafa costa ');
+    await tester.pump();
+    expect(find.text('rafacosta'), findsOneWidget);
+    expect(find.text('Rafa Costa'), findsOneWidget);
   });
 
   testWidgets('a data de nascimento explica como os dados são cuidados', (tester) async {

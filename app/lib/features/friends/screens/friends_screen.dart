@@ -136,7 +136,7 @@ class _FriendsScreenState extends State<FriendsScreen> {
   // users/ (D16), então nome de quem ainda não é amigo não dá para procurar.
   Timer? _lookupTimer;
 
-  /// O @ procurado (normalizado), quem usa e se a resposta já chegou.
+  /// O @ procurado (em minúsculas), quem usa e se a resposta já chegou.
   String? _lookupQuery;
   Friend? _lookupFound;
   bool _lookupDone = false;
@@ -246,12 +246,12 @@ class _FriendsScreenState extends State<FriendsScreen> {
   /// Os amigos aceitos, em ordem de nome, que batem com [raw] (nome ou @). Vazio = todos.
   List<Friend> _matchingFriends(List<Friendship> list, String raw) {
     final text = raw.trim();
-    final query = normalizeUsername(text);
+    final query = usernameKey(text);
     final friends = list.where((f) => f.isAccepted).map((f) => f.other).toList()
       ..sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
     if (text.isEmpty) return friends;
     return friends
-        .where((f) => f.name.toLowerCase().contains(text.toLowerCase()) || f.username.toLowerCase().contains(query))
+        .where((f) => f.name.toLowerCase().contains(text.toLowerCase()) || usernameKey(f.username).contains(query))
         .toList();
   }
 
@@ -260,8 +260,8 @@ class _FriendsScreenState extends State<FriendsScreen> {
   String? _lookupFor(String raw, List<Friend> matchingFriends) {
     final text = raw.trim();
     if (text.isEmpty || validateUsername(text) != null) return null;
-    final username = normalizeUsername(text);
-    if (matchingFriends.any((f) => f.username.toLowerCase() == username)) return null;
+    final username = usernameKey(text);
+    if (matchingFriends.any((f) => usernameKey(f.username) == username)) return null;
     if (!text.startsWith('@') && matchingFriends.isNotEmpty) return null;
     return username;
   }

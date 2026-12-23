@@ -129,26 +129,35 @@ export function normalizeName(raw: unknown): string {
 }
 
 /**
- * Normaliza o @usuário: sem "@", minúsculas, sem espaços nas pontas.
- * Permitido: letras a–z, números, "_" e "."; 3 a 20 caracteres;
+ * Normaliza o @usuário: sem "@" e sem espaços nas pontas. As maiúsculas ficam como a pessoa
+ * escreveu (23/12/2026); quem compara ou procura um @ usa `usernameKey`.
+ * Permitido: letras a–z e A–Z, números, "_" e "."; 3 a 20 caracteres;
  * não pode começar nem terminar com "." nem ter ".." seguidos.
  */
 export function normalizeUsername(raw: unknown): string {
   if (typeof raw !== "string") throw new ValidationError("username", "Escolha um nome de usuário.");
-  const username = raw.trim().replace(/^@/, "").toLowerCase();
+  const username = raw.trim().replace(/^@/, "");
   if (username.length < USERNAME_MIN || username.length > USERNAME_MAX) {
     throw new ValidationError(
       "username",
       `O nome de usuário precisa ter de ${USERNAME_MIN} a ${USERNAME_MAX} caracteres.`,
     );
   }
-  if (!/^[a-z0-9._]+$/.test(username)) {
+  if (!/^[A-Za-z0-9._]+$/.test(username)) {
     throw new ValidationError("username", "Use só letras sem acento, números, \"_\" e \".\".");
   }
   if (username.startsWith(".") || username.endsWith(".") || username.includes("..")) {
     throw new ValidationError("username", "O ponto não pode ficar no começo, no fim ou repetido.");
   }
   return username;
+}
+
+/**
+ * O ID de `usernames/{…}` para um @: sempre em minúsculas, então "Rafa" e "rafa" são o mesmo
+ * nome e só uma pessoa pode ter. Todo caminho `usernames/` passa por aqui. Mesma regra do app.
+ */
+export function usernameKey(username: string): string {
+  return username.toLowerCase();
 }
 
 /**

@@ -5,7 +5,7 @@
  * (nome, @usuário, data de nascimento). Um gatilho de "conta criada" só veria uid e e-mail.
  *
  * O que faz, numa transação (ou grava tudo, ou nada):
- *   usernames/{username}  → trava que garante @ único (o ID do documento não se repete)
+ *   usernames/{@}         → trava que garante @ único (o ID, em minúsculas, não se repete)
  *   users/{uid}           → perfil público (amigos leem): nome, @, foto, contadores
  *   userPrivate/{uid}     → dados que só o dono lê: data de nascimento
  *
@@ -21,6 +21,7 @@ import {
   normalizeBirthDate,
   normalizeName,
   normalizeUsername,
+  usernameKey,
 } from "./validation";
 
 export interface CompleteProfileRequest {
@@ -60,16 +61,17 @@ export const completeProfile = onCall<CompleteProfileRequest, Promise<CompletePr
     const photoUrl = typeof request.auth?.token.picture === "string" ? request.auth.token.picture : null;
 
     const userRef = db().doc(`users/${uid}`);
-    const usernameRef = db().doc(`usernames/${username}`);
+    const usernameRef = db().doc(`usernames/${usernameKey(username)}`);
     const privateRef = db().doc(`userPrivate/${uid}`);
 
     // 3. Transação: lê, decide e grava como uma coisa só.
-    await db().runTransaction(async (tx) => {
+    const saved = await db().runTransaction(async (tx) => {
       const [userSnap, usernameSnap] = await Promise.all([tx.get(userRef), tx.get(usernameRef)]);
 
       if (userSnap.exists) {
         // Idempotente: chamar de novo com o mesmo @ não é erro (ex.: o app repetiu a chamada).
-        if (userSnap.get("username") === username) return;
+        const current = (userSnap.get("username") as string | undefined) ?? "";
+        if (usernameKey(current) === usernameKey(username)) return current;
         throw new HttpsError("already-exists", "Seu perfil já foi criado.");
       }
       if (usernameSnap.exists && usernameSnap.get("uid") !== uid) {
@@ -88,8 +90,9 @@ export const completeProfile = onCall<CompleteProfileRequest, Promise<CompletePr
         createdAt: now,
       });
       tx.set(privateRef, { birthDate, createdAt: now });
+      return username;
     });
 
-    return { username };
+    return { username: saved };
   },
 );

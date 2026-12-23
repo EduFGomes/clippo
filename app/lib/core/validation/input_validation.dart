@@ -22,7 +22,7 @@ const int usernameMax = 20;
 
 final RegExp _emailPattern =
     RegExp(r'^[a-z0-9._%+-]+@(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$');
-final RegExp _usernamePattern = RegExp(r'^[a-z0-9._]+$');
+final RegExp _usernamePattern = RegExp(r'^[A-Za-z0-9._]+$');
 
 /// Sem espaços nas pontas e em minúsculas.
 String normalizeEmail(String raw) => raw.trim().toLowerCase();
@@ -94,8 +94,14 @@ String? validateName(String raw) {
   return null;
 }
 
-/// Sem "@", minúsculo, sem espaços nas pontas.
-String normalizeUsername(String raw) => raw.trim().replaceFirst(RegExp(r'^@'), '').toLowerCase();
+/// Sem "@" e sem espaços nas pontas. As maiúsculas ficam como a pessoa escreveu (23/12/2026);
+/// quem compara ou procura um @ usa [usernameKey].
+String normalizeUsername(String raw) => raw.trim().replaceFirst(RegExp(r'^@'), '');
+
+/// O ID de `usernames/{…}` para um @: sempre em minúsculas, então "Rafa" e "rafa" são o mesmo
+/// nome e só uma pessoa pode ter. Mesma regra do `usernameKey` do servidor.
+
+String usernameKey(String raw) => normalizeUsername(raw).toLowerCase();
 
 /// Foto do perfil (12/11/2026): JPEG ou PNG de até 2 MB. Mesmas regras e frases do
 /// `checkProfilePhoto` do servidor (backend/functions/src/users/validation.ts) e do storage.rules.
@@ -118,7 +124,7 @@ String? validateProfilePhoto(int bytes, String? contentType) {
 /// A mesma frase do servidor (completeProfile / updateProfile) quando o @ já tem dono.
 const String usernameTakenMessage = 'Esse nome de usuário já está em uso.';
 
-/// Letras a–z, números, "_" e "."; 3 a 20 caracteres; sem ponto no começo, no fim ou repetido.
+/// Letras a–z e A–Z, números, "_" e "."; 3 a 20 caracteres; sem ponto no começo, no fim ou repetido.
 String? validateUsername(String raw) {
   final username = normalizeUsername(raw);
   if (username.isEmpty) return 'Escolha um nome de usuário.';

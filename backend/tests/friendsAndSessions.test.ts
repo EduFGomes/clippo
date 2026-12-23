@@ -458,6 +458,14 @@ describe("excluir a conta (LGPD)", () => {
     expect(stat(perfil, "sessions")).toBe("1");
   });
 
+  it("quem tem maiúsculas no @ também libera o nome ao excluir a conta", async () => {
+    const gil = await criarPessoa("Gil", "Gil Nunes");
+    const trava = `usernames/${gil.username.toLowerCase()}`;
+    expect(texto((await lerComoAdmin(trava))?.uid)).toBe(gil.uid);
+    expect((await chamar("deleteMyAccount", gil, {})).status).toBe(200);
+    expect(await lerComoAdmin(trava)).toBeNull();
+  });
+
   it("a conta do Auth também sai", async () => {
     const r = await fetch("http://127.0.0.1:9099/identitytoolkit.googleapis.com/v1/accounts:lookup?key=demo", {
       method: "POST",

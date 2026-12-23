@@ -72,7 +72,7 @@ void main() {
         return {'uid': 'beto', 'status': 'accepted'};
       });
       expect(await repo.sendFriendRequest('  @Beto.Lins '), FriendshipStatus.accepted);
-      expect(enviado, {'username': 'beto.lins'});
+      expect(enviado, {'username': 'Beto.Lins'});
     });
 
     test('a mensagem do servidor chega à tela com o campo', () async {

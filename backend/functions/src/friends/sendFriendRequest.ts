@@ -16,7 +16,7 @@ import { HttpsError, onCall } from "firebase-functions/v2/https";
 
 import { CALLABLE_OPTIONS } from "../config";
 import { db } from "../shared/admin";
-import { ValidationError, normalizeUsername } from "../users/validation";
+import { ValidationError, normalizeUsername, usernameKey } from "../users/validation";
 import { friendshipRef, profileCopy } from "./friendships";
 import {
   FRIENDS_MAX,
@@ -55,7 +55,7 @@ export const sendFriendRequest = onCall<SendFriendRequestRequest, Promise<SendFr
       throw e;
     }
 
-    const usernameSnap = await db().doc(`usernames/${username}`).get();
+    const usernameSnap = await db().doc(`usernames/${usernameKey(username)}`).get();
     const friendUid = usernameSnap.get("uid") as string | undefined;
     if (!usernameSnap.exists || !friendUid) {
       throw new HttpsError("not-found", "Não achamos ninguém com esse @.", { field: "username" });
