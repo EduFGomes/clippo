@@ -24,7 +24,6 @@ App Android que guarda sempre os últimos 30 segundos de uma partida amadora. Qu
 - Medir a detecção com 3 a 6 pessoas no quadro.
 - Fazer a fila de envio rodar com o app fechado (WorkManager).
 - Fazer a limpeza automática dos vídeos depois de 60 dias, sem apagar os favoritos.
-- Fazer o "Continuar com Google".
 - Escrever a política de privacidade completa.
 - Redesenhar as telas internas na direção C e definir o logotipo e o ícone definitivo.
 - Publicar o app na faixa de teste interno da Play Store.

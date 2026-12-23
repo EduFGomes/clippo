@@ -43,6 +43,7 @@ Celular de quem grava              Firebase (São Paulo; Storage nos EUA)       
 
 | D19 | **Favorito com cópia própria do vídeo** (`posts/{id}/video.mp4` e `thumb.jpg`, copiados no Storage pela Function ao favoritar) | Os favoritos são vistos por amigos de quem favoritou que não são participantes (R19): a regra do Storage do caminho da sessão (D17) continua só para participantes, e a cópia tem a própria regra, que confere a amizade com quem favoritou. A sessão continua fechada (R11) | Alguns MB a mais por favorito; a cópia some com o favorito (R21). Aprovado pelo usuário em 16/11/2026 |
 | D20 | **Recuperação de senha por código de 6 números** (`requestPasswordReset` e `verifyPasswordResetCode`), com a troca feita pelo app direto no Firebase Auth | Tudo acontece dentro do app, com o e-mail na voz do Clippo; o e-mail padrão do Firebase só manda link. A senha continua sem passar por uma Function e a `PASSWORD_POLICY` vale ([como funciona](#recuperação-de-senha-d20)) | Uma conta de envio para cuidar (`clippo.app@gmail.com`, escolhida pelo usuário em 23/12/2026) e dois segredos no Secret Manager. Pedido pelo usuário em 22/12/2026 |
+| D21 | **"Continuar com Google"** com o pacote `google_sign_in` (escolha de conta do Android) e `signInWithCredential` no Firebase Auth | Entrar sem criar senha, com nome e foto já vindos do Google; nenhuma Function nova. O cliente web vem do `google-services.json`, sem id escrito no código ([como funciona](#entrar-com-google-d21)) | O SHA-1 da chave de cada PC precisa estar cadastrado no `clippo-dev`. Quem tinha senha no mesmo e-mail perde a senha ao entrar com Google. Decidido pelo grupo em 12/11/2026, feito em 23/12/2026 |
 
 Custos estimados e alternativas descartadas (API de visão computacional, backend próprio): documento da proposta apresentado ao grupo.
 
@@ -98,6 +99,39 @@ Regras de modelagem:
   outra, grave em `MAIL_PASSWORD` e publique `requestPasswordReset` de novo. A alternativa, um serviço como o Resend, só
   envia para qualquer pessoa com domínio próprio.
   No Emulator nada é enviado: o e-mail aparece no log e na coleção `emulatorMail` (<http://localhost:4000>).
+
+### Entrar com Google (D21)
+
+1. **Conta:** `AuthRepository.signInWithGoogle()` abre a escolha de conta do Android e recebe o `idToken`.
+2. **Firebase:** o app troca o token por um login (`signInWithCredential`). Conta nova passa pela
+   `validateNewAccount`, como no cadastro por e-mail.
+3. **Próxima tela:** o `AuthGate` decide. Com perfil, Início; sem perfil, "Complete seu perfil" com o nome da conta
+   Google preenchido e editável. A foto do Google vira a do perfil (`completeProfile` lê `token.picture`).
+
+- **Cancelar** a escolha não é erro: a tela não mostra nada. O Android usa o mesmo código (`canceled`) para "sem
+  internet" e "SHA-1 errado", então o app olha o texto: só fica em silêncio quando ele diz que a pessoa cancelou.
+- **Sair** da conta sai também do Google; **excluir a conta** também desfaz a ligação dela com o Clippo. Se o Google
+  falhar nessa hora (sem internet), a saída do Clippo acontece do mesmo jeito.
+- **Mesmo e-mail de uma conta com senha:** o `uid`, o perfil e as sessões continuam os mesmos, mas a **senha antiga
+  deixa de valer** e os outros aparelhos precisam entrar de novo. O Firebase faz isso porque o Clippo não confirma o
+  e-mail no cadastro, então quem criou a senha pode não ser o dono do endereço.
+- **"Esqueci a senha" numa conta do Google** cria uma senha, e os dois jeitos passam a entrar na mesma conta.
+- Os dois casos acima foram conferidos no Emulator (`backend/tests/googleSignIn.test.ts`), que imita as regras do
+  Firebase. 🟡 Falta conferir no `clippo-dev`, com uma conta Google de teste.
+
+**Cada PC precisa do próprio SHA-1.** O Google só aceita o app assinado com uma chave cadastrada, e cada computador
+assina os builds com a sua chave de debug. Uma vez por PC, em `backend/`, com acesso ao `clippo-dev`:
+
+```bash
+keytool -list -v -keystore ~/.android/debug.keystore -storepass android   # copie a linha SHA1
+firebase apps:android:sha:create 1:17675379807:android:7ec6ed5ab1efae63b167ea <SHA-1> --project dev
+```
+
+Depois, baixe de novo o `google-services.json` ([Refazer a configuração do app](#refazer-a-configuração-do-app)) e
+suba no PR. O `keytool` vem com o Java (no Windows, `C:\Program Files\Java\<versão>\bin`).
+
+**"Não deu para entrar com o Google", mesmo com internet?** Confira o SHA-1 deste PC: faltando, o log mostra
+`Account reauth failed`, igual a quando falta internet. Em debug e profile, o motivo sai no log: `adb logcat | Select-String "Entrar com Google"`.
 
 ### Amigos (D16)
 
@@ -335,9 +369,9 @@ O que está configurado (09/11/2026):
 | Plano | Blaze, com alerta de orçamento no Google Cloud (Faturamento › Orçamentos). O alerta só avisa; o que limita o gasto é `MAX_INSTANCES` em `backend/functions/src/config.ts` |
 | Firestore | Banco `(default)`, edição Standard, `southamerica-east1` (não muda mais) |
 | Storage | `clippo-dev.firebasestorage.app`, `us-east1`, região única (cota gratuita) |
-| Authentication | E-mail/senha, com Identity Platform (exigido pela função de bloqueio) |
+| Authentication | E-mail/senha e Google (D21), com Identity Platform (exigido pela função de bloqueio) |
 | Functions | `completeProfile`, `saveSession`, `validateNewAccount` em `southamerica-east1`; `onVideoUploaded` em `us-east1` (junto do bucket). Limpeza das imagens antigas: 1 dia, nas duas regiões |
-| Apps Android | `com.clippoapp.clippo` (com SHA-1/SHA-256 da chave de debug) e `com.clippoapp.clippo.lab` (só para o build do sabor `lab` não quebrar) |
+| Apps Android | `com.clippoapp.clippo` (com o SHA-1 da chave de debug de cada PC, [exigido pelo Google](#entrar-com-google-d21), e um SHA-256) e `com.clippoapp.clippo.lab` (só para o build do sabor `lab` não quebrar) |
 | App Check | Play Integrity registrado no app; Aplicação ligada em Firestore, Storage e Authentication; Functions chamáveis com `CALLABLE_OPTIONS` |
 | Arquivos no repositório | `app/lib/firebase_options.dart`, `app/android/app/google-services.json`, `app/firebase.json` e o alias `dev` em `backend/.firebaserc`. Não são segredo: identificam o app, e quem protege os dados são as regras e o App Check |
 
@@ -398,14 +432,17 @@ firebase deploy --only functions:saveSession --project dev                      
 
 #### Refazer a configuração do app
 
-Só se mudar o pacote, entrar uma plataforma nova ou o `google-services.json` se perder:
+Se só entrou um SHA-1 novo, pule para o segundo comando. O `flutterfire` é para quando mudar o pacote, entrar uma
+plataforma nova ou o `google-services.json` se perder:
 
 ```bash
 dart pub global run flutterfire_cli:flutterfire configure --project=clippo-dev --platforms=android --android-package-name=com.clippoapp.clippo
 ```
 
-Depois, baixe o `google-services.json` com os **dois** apps (o `flutterfire` grava só um, e o build do `lab`
-quebra): `firebase apps:sdkconfig ANDROID 1:17675379807:android:7ec6ed5ab1efae63b167ea --project dev --out app/android/app/google-services.json`.
+Depois, apague o `google-services.json` (o comando não sobrescreve) e baixe de novo, em `backend/`, com os **dois** apps (o `flutterfire` grava só um, e o build do `lab`
+quebra): `firebase apps:sdkconfig ANDROID 1:17675379807:android:7ec6ed5ab1efae63b167ea --project dev --out ../app/android/app/google-services.json`.
+Confira que ele tem os dois pacotes e um `oauth_client` com `client_type: 3` (o cliente web): sem ele, o "Continuar com
+Google" não funciona.
 
 #### Rumo à Play Store
 
@@ -429,7 +466,8 @@ Para publicar:
 5. **Ativar o Play App Signing** (padrão): o Google re-assina o app com a chave dele. Copie o **SHA-256 da
    chave de assinatura do app** (Play Console › Configuração › Integridade do app) e cadastre no Firebase:
    `firebase apps:android:sha:create 1:17675379807:android:7ec6ed5ab1efae63b167ea <SHA-256> --project dev`.
-   Cadastre também o SHA-256 da chave de upload, para testar builds locais de release.
+   Cadastre também o SHA-256 da chave de upload, para testar builds locais de release. O "Continuar com Google" precisa
+   do **SHA-1** das duas chaves.
 6. **Ligar o Play Integrity ao projeto**: Play Console › Configuração › **Integridade do app** › Play Integrity
    API › vincular ao projeto do Google Cloud `clippo-dev`.
 7. Instalar pela faixa de teste e conferir em **App Check › APIs** que as chamadas do release chegam
@@ -450,7 +488,6 @@ confirmados como estão.
 |---|---|
 | Gerenciamento de estado no app (Provider, Riverpod, Bloc…) | Front-end |
 | Sessão aberta/fechada e entrada por código ou link (o app tem `isClosed`; o servidor não) | Grupo |
-| "Continuar com Google" no login e no cadastro: **decidido em 12/11/2026, a fazer** (precisa do projeto real e do SHA-1 do app) | Back-end |
 | Política de privacidade completa (o cadastro mostra um resumo provisório) | Grupo |
 | Retenção: **decidido em 12/11/2026** apagar vídeos depois de 60 dias (enquanto houver pouca gente usando), menos os **favoritos**. Favoritar existe desde 16/11/2026 (`favoriteCount` no lance; a cópia do favorito em `posts/` também fica). Falta a limpeza agendada | Back-end |
 | Várias pessoas no quadro: escolhido o **detector de pessoas (MediaPipe, EfficientDet-Lite0, numa thread à parte) + um ML Kit em modo stream para cada pessoa**, sempre ligado no laboratório desde 28/10/2026. Escolhido por licença (Apache 2.0 e ML Kit podem ir para a Play Store; o YOLO-pose é AGPL) e por manter a regra e o z do nariz. A medir: tempo com 3–6 pessoas e acerto de longe. Alternativa a comparar: MediaPipe Pose Landmarker no lugar do ML Kit (mesmos 33 pontos, sem beta, pode usar a GPU) | Visão computacional |

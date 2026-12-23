@@ -7,6 +7,7 @@ import 'package:clippo/core/widgets/clippo_capture_chip.dart';
 import 'package:clippo/core/widgets/clippo_capture_toast.dart';
 import 'package:clippo/core/widgets/clippo_code_field.dart';
 import 'package:clippo/core/widgets/clippo_ghost_button.dart';
+import 'package:clippo/core/widgets/clippo_google_button.dart';
 import 'package:clippo/core/widgets/clippo_highlight_tile.dart';
 import 'package:clippo/core/widgets/clippo_link_line.dart';
 import 'package:clippo/core/widgets/clippo_password_meter.dart';
@@ -78,6 +79,8 @@ class _ComponentGalleryState extends State<ComponentGallery> {
                     ClippoPrimaryButton(label: 'Carregando', onPressed: () {}, loading: true),
                     const SizedBox(height: ClippoSpace.spaceS),
                     ClippoPrimaryButton.danger(label: 'Destrutivo', onPressed: () {}),
+                    const SizedBox(height: ClippoSpace.spaceS),
+                    ClippoGoogleButton(onPressed: () {}),
                     const SizedBox(height: ClippoSpace.spaceS),
                     Align(
                       alignment: Alignment.centerLeft,

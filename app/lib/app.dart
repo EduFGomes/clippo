@@ -53,7 +53,11 @@ class AuthGate extends StatelessWidget {
         }
         final user = snapshot.data;
         if (user == null) return const WelcomeScreen();
-        return ProfileGate(key: ValueKey(user.uid), uid: user.uid);
+        return ProfileGate(
+          key: ValueKey(user.uid),
+          uid: user.uid,
+          suggestedName: user.displayName, // só o Google preenche
+        );
       },
     );
   }
@@ -61,9 +65,19 @@ class AuthGate extends StatelessWidget {
 
 /// Logado: o perfil existe? Público para os testes (com [hasProfile] e [signOut] de mentira).
 class ProfileGate extends StatefulWidget {
-  const ProfileGate({super.key, required this.uid, this.hasProfile, this.signOut, this.app});
+  const ProfileGate({
+    super.key,
+    required this.uid,
+    this.suggestedName,
+    this.hasProfile,
+    this.signOut,
+    this.app,
+  });
 
   final String uid;
+
+  /// O nome da conta Google, para já vir preenchido em "Complete seu perfil".
+  final String? suggestedName;
 
   /// Nulo = `authRepository.hasProfile`.
   final Future<bool> Function(String uid)? hasProfile;
@@ -108,7 +122,10 @@ class _ProfileGateState extends State<ProfileGate> {
           );
         }
         if (snapshot.data == true) return widget.app ?? const AppShell();
-        return CompleteProfileScreen(onCompleted: _recheck);
+        return CompleteProfileScreen(
+          initialName: widget.suggestedName ?? '',
+          onCompleted: _recheck,
+        );
       },
     );
   }

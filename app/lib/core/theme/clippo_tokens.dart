@@ -221,6 +221,31 @@ class ClippoColors extends ThemeExtension<ClippoColors> {
   }
 }
 
+/// Cores do botão "Continuar com Google" (`ClippoGoogleButton`). São do Google, não do Clippo: as
+/// regras de marca dele fixam estes valores para o tema claro e o escuro. Não use em mais nada.
+/// https://developers.google.com/identity/branding-guidelines
+class ClippoGoogleColors {
+  const ClippoGoogleColors._({required this.fill, required this.border, required this.text});
+
+  final Color fill;
+  final Color border;
+  final Color text;
+
+  static const ClippoGoogleColors light = ClippoGoogleColors._(
+    fill: Color(0xFFFFFFFF),
+    border: Color(0xFF747775),
+    text: Color(0xFF1F1F1F),
+  );
+  static const ClippoGoogleColors dark = ClippoGoogleColors._(
+    fill: Color(0xFF131314),
+    border: Color(0xFF8E918F),
+    text: Color(0xFFE3E3E3),
+  );
+
+  static ClippoGoogleColors of(BuildContext context) =>
+      Theme.of(context).brightness == Brightness.dark ? dark : light;
+}
+
 /// Estilos de texto (sem cor: aplique a cor do contexto com copyWith).
 /// letterSpacing no Flutter é em pixels: tamanho × fração do token.
 class ClippoText {

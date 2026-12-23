@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:clippo/core/theme/clippo_tokens.dart';
 import 'package:clippo/core/widgets/clippo_avatar.dart';
+import 'package:clippo/core/widgets/clippo_google_button.dart';
 import 'package:clippo/core/widgets/clippo_highlight_tile.dart';
 import 'package:clippo/core/widgets/clippo_password_meter.dart';
 import 'package:clippo/core/widgets/clippo_pill_button.dart';
@@ -49,6 +50,44 @@ void main() {
     )));
     expect(find.text('CRIAR\nCONTA.'), findsOneWidget);
     expect(find.text('Seus lances ficam guardados na sua conta.'), findsOneWidget);
+  });
+
+  for (final (brightness, fill, border, text) in [
+    (Brightness.light, const Color(0xFFFFFFFF), const Color(0xFF747775), const Color(0xFF1F1F1F)),
+    (Brightness.dark, const Color(0xFF131314), const Color(0xFF8E918F), const Color(0xFFE3E3E3)),
+  ]) {
+    testWidgets('botão do Google usa as cores que o Google exige ($brightness)', (tester) async {
+      await tester.pumpWidget(_app(
+        Scaffold(body: ClippoGoogleButton(onPressed: () {})),
+        brightness: brightness,
+      ));
+      Finder inButton(Type type) =>
+          find.descendant(of: find.byType(ClippoGoogleButton), matching: find.byType(type));
+      final box = tester.widget<Container>(inButton(Container).first).decoration! as BoxDecoration;
+      expect(box.color, fill);
+      expect((box.border! as Border).top.color, border);
+      expect(tester.widget<Text>(find.text('Continuar com Google')).style!.color, text);
+      // O "G" nunca muda de cor.
+      final logo = tester.widget<Image>(inButton(Image));
+      expect(logo.color, isNull);
+      expect(logo.fit, BoxFit.contain);
+    });
+  }
+
+  testWidgets('botão do Google responde ao toque e espera enquanto carrega', (tester) async {
+    var taps = 0;
+    Widget button({required bool loading}) =>
+        _app(Scaffold(body: ClippoGoogleButton(onPressed: () => taps++, loading: loading)));
+
+    await tester.pumpWidget(button(loading: false));
+    expect(find.bySemanticsLabel('Continuar com Google'), findsOneWidget);
+    await tester.tap(find.byType(ClippoGoogleButton));
+    expect(taps, 1);
+
+    await tester.pumpWidget(button(loading: true));
+    expect(find.byType(CircularProgressIndicator), findsOneWidget);
+    await tester.tap(find.byType(ClippoGoogleButton));
+    expect(taps, 1);
   });
 
   testWidgets('botão destrutivo usa a cor de erro do tema e responde ao toque', (tester) async {

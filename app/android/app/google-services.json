@@ -12,7 +12,28 @@
           "package_name": "com.clippoapp.clippo"
         }
       },
-      "oauth_client": [],
+      "oauth_client": [
+        {
+          "client_id": "17675379807-gvq3lnlran5e1hnpquprj467dpcngql6.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.clippoapp.clippo",
+            "certificate_hash": "93ca8c6ee596cb2645f40fbc51c90cac7e068f2d"
+          }
+        },
+        {
+          "client_id": "17675379807-hgquf0kfkrb21stnsos075stk40mk2cp.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.clippoapp.clippo",
+            "certificate_hash": "300403eb1c59cc97cab440f85e03a067ddba2b59"
+          }
+        },
+        {
+          "client_id": "17675379807-t7e8rv1cpdi4rarbg5bgfuc13si528ob.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
       "api_key": [
         {
           "current_key": "AIzaSyDDwzMO8lIlqze4rYso27hvw37BvnMCbcg"
@@ -20,7 +41,12 @@
       ],
       "services": {
         "appinvite_service": {
-          "other_platform_oauth_client": []
+          "other_platform_oauth_client": [
+            {
+              "client_id": "17675379807-t7e8rv1cpdi4rarbg5bgfuc13si528ob.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
         }
       }
     },
@@ -31,7 +57,12 @@
           "package_name": "com.clippoapp.clippo.lab"
         }
       },
-      "oauth_client": [],
+      "oauth_client": [
+        {
+          "client_id": "17675379807-t7e8rv1cpdi4rarbg5bgfuc13si528ob.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
       "api_key": [
         {
           "current_key": "AIzaSyDDwzMO8lIlqze4rYso27hvw37BvnMCbcg"
@@ -39,7 +70,12 @@
       ],
       "services": {
         "appinvite_service": {
-          "other_platform_oauth_client": []
+          "other_platform_oauth_client": [
+            {
+              "client_id": "17675379807-t7e8rv1cpdi4rarbg5bgfuc13si528ob.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
         }
       }
     }

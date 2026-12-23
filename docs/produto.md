@@ -104,7 +104,7 @@ Usuário ──< Participante >── Sessão ──< Highlight
 - Uma sessão tem zero ou mais highlights; um highlight pertence a uma única sessão.
 
 ### 2.2 Conta e entrada
-- Criar conta e entrar (hoje: e-mail e senha; **"Continuar com Google"** decidido em 12/11/2026, a fazer).
+- Criar conta e entrar, com e-mail e senha ou com **"Continuar com Google"** (desde 23/12/2026).
 - Completar o perfil (nome, @usuário, data de nascimento) depois de criar a conta.
 - Na primeira vez: pedir permissão de câmera (e de localização, para sugerir o local da sessão) e explicar o gesto **\ o /** de forma visual.
 - Sair da conta a partir do Perfil.
@@ -227,18 +227,19 @@ O app abre aqui quando ninguém está logado. Quem está logado sem perfil cai d
 |---|---|---|---|
 | **Boas-vindas** | Primeira impressão; ensinar o gesto antes de tudo | Nome Clippo, **\ o /** grande, "Levantou os braços, / o lance está salvo." | "Começar" → Como funciona · "Já tenho conta" → Entrar |
 | **Como funciona** | O gesto em 3 passos | "Três passos. / Zero toques." e os passos: Apoie o celular · Jogue normalmente · Fez um lance bom? \ o / | Voltar → Boas-vindas · "Criar conta" → Criar conta · "Já tenho conta" → Entrar |
-| **Criar conta** | Criar conta com e-mail e senha | E-mail, Senha (com medidor das exigências: 8+ caracteres, maiúscula, minúscula, número), Confirme a senha (✓ quando igual, "Não bate" quando diferente) | Voltar → Como funciona · "Criar conta" → Complete seu perfil · "Já tem conta? Entrar" → Entrar |
-| **Entrar** | Entrar com e-mail e senha | E-mail, Senha, "Esqueci a senha" | Voltar → Boas-vindas · "Entrar" → Início · "Esqueci a senha" → Esqueceu a senha · "Ainda não tem conta? Criar conta" → Criar conta |
+| **Criar conta** | Criar conta com e-mail e senha ou com o Google | E-mail, Senha (com medidor das exigências: 8+ caracteres, maiúscula, minúscula, número), Confirme a senha (✓ quando igual, "Não bate" quando diferente) | Voltar → Como funciona · "Criar conta" → Complete seu perfil · "Continuar com Google" → Complete seu perfil (ou Início, se já tem perfil) · "Já tem conta? Entrar" → Entrar |
+| **Entrar** | Entrar com e-mail e senha ou com o Google | E-mail, Senha, "Esqueci a senha" | Voltar → Boas-vindas · "Entrar" → Início · "Continuar com Google" → Início (ou Complete seu perfil, se é novo) · "Esqueci a senha" → Esqueceu a senha · "Ainda não tem conta? Criar conta" → Criar conta |
 | **Esqueceu a senha** | Pedir o código para criar outra senha | E-mail (vem preenchido com o que foi digitado em Entrar) | Voltar → Entrar · "Enviar código" → Código |
 | **Código** | Provar que o e-mail é da pessoa | Para qual e-mail foi, 6 números (digitados ou colados; o último já confere), "Reenviar código" com contagem de 60 s | Voltar ou "E-mail errado? Corrigir" → Esqueceu a senha · código certo → Senha nova |
 | **Senha nova** | Criar a senha nova e entrar | Senha nova (com o medidor de Criar conta), Confirme a senha | Voltar → Esqueceu a senha · "Salvar senha" → Início (ou Complete seu perfil) |
-| **Complete seu perfil** | Dados públicos e data de nascimento | Nome, Nome de usuário (@), Data de nascimento (digitada, dd/mm/aaaa: as barras entram sozinhas) | "Continuar" → Início · "Sair" → Boas-vindas |
+| **Complete seu perfil** | Dados públicos e data de nascimento | Nome (já vem preenchido para quem entrou com o Google, e dá para mudar), Nome de usuário (@), Data de nascimento (digitada, dd/mm/aaaa: as barras entram sozinhas) | "Continuar" → Início · "Sair" → Boas-vindas |
 
 **Estados**
 - **Validação:** nada é enviado sem passar pelas regras do app e, de novo, do servidor (e-mail no formato `nome@dominio.tld`; senha nova de 8 a 128 caracteres, com maiúscula, minúscula e número (quem tem conta antiga entra com a senha que tem); nome até 50; @usuário de 3 a 20 com `a–z 0–9 _ .`; data de nascimento entre 1900 e hoje, com pelo menos **13 anos**). Os erros aparecem embaixo de cada campo e somem quando a pessoa corrige.
 - **Criar conta:** o botão "Criar conta" fica desabilitado até a senha cumprir as quatro exigências e a confirmação ser igual. O e-mail é conferido ao tocar no botão.
 - **Erros** (e-mail já usado, senha errada, sem internet…) aparecem em português abaixo dos campos, com o texto vindo do `AuthRepository`, e o campo do erro fica marcado. Em "E-mail ou senha incorretos.", os dois campos ficam marcados. No Complete seu perfil, o erro de um campo aparece logo abaixo dele.
-- **Carregando:** o botão primário mostra que está trabalhando e não aceita um segundo toque.
+- **Google:** fechar a escolha de conta volta para a tela, sem erro. Quem já tinha conta com senha no mesmo e-mail entra na mesma conta, mas a senha antiga deixa de valer; "Esqueci a senha" cria outra, e os dois jeitos passam a funcionar.
+- **Carregando:** o botão tocado (o primário ou o do Google) mostra que está trabalhando e não aceita um segundo toque.
 
 **Permissões** (grupo, 12/11/2026) — **câmera** (obrigatória) e **microfone** (opcional, para o som dos highlights) são pedidos **só ao entrar na Gravação**, cada um com o porquê em uma frase. **Localização** (opcional) só quando a pessoa toca em "Usar localização atual" no campo Local. Sem tela de permissões no onboarding.
 

@@ -81,6 +81,8 @@ Use exatamente assim.
 | Entrar — erro | E-mail ou senha incorretos. |
 | Entrar — link | Esqueci a senha |
 | Entrar — rodapé | Entrar · Ainda não tem conta? Criar conta |
+| Entrar e Criar conta — Google | Continuar com Google |
+| Google — erros | Não deu para entrar com o Google. Confira a internet e tente de novo. · Não deu para entrar com o Google. Tente de novo. · Essa conta foi desativada. *(cancelou: nenhum texto)* |
 | Esqueceu a senha — título | ESQUECEU / A SENHA? · Mandamos um código para o seu e-mail. |
 | Esqueceu a senha — campo e botão | E-mail (voce@email.com) · Enviar código |
 | Código — título | CONFIRA / SEU E-MAIL. · Se voce@email.com tem conta no Clippo, o código já foi. Ele vale por 10 minutos. |
@@ -235,6 +237,14 @@ Todos os valores estão em [`clippo_tokens.dart`](../app/lib/core/theme/clippo_t
 | `captureRecordRing` | `onWine` a 35 % | Anel do botão de gravar |
 | `captureGhostBorder` | `onWine` a 32 % | Botão contornado sobre o preto ("Cancelar gravação") |
 
+**Botão do Google** (`ClippoGoogleColors`; valores fixados pelas [regras de marca do Google](https://developers.google.com/identity/branding-guidelines). Só no `ClippoGoogleButton`)
+
+| Token | Claro | Escuro | Uso |
+|---|---|---|---|
+| `fill` | `#FFFFFF` | `#131314` | Fundo do botão |
+| `border` | `#747775` | `#8E918F` | Contorno |
+| `text` | `#1F1F1F` | `#E3E3E3` | "Continuar com Google" |
+
 ### 3.2 Cores de tema (`ClippoColors.dark` / `ClippoColors.light`)
 
 | Token | Escuro | Claro | Uso |
@@ -387,6 +397,7 @@ Ficam em [`app/lib/core/widgets/`](../app/lib/core/widgets/), um arquivo por com
 - **`ClippoBackButton`** — círculo `control` com fundo `controlSoft` e chevron para a esquerda (traço 1,8, 22 dp, `text`). Área de toque `minTouchTarget`. Semântica "Voltar".
 - **`ClippoScreenTitle(line1, line2, subtitle?)`** — `displayL` em MAIÚSCULAS, linha 1 em `text`, linha 2 em `accent`; subtítulo em `bodyL` / `textMuted` 12 dp abaixo. Fica `section` abaixo do voltar. Linha que não cabe na largura desce para `displayM` e depois `displayS` (nome de sessão longo não vira várias linhas). `line1` vazio = uma linha só, em `accent` (sessão de nome com uma palavra: "PELADA.", não "SESSÃO / PELADA."). Desde 12/11/2026.
 - **`ClippoPrimaryButton(label, onPressed, enabled, loading)`** — largura total, altura `buttonHeight`, `radiusPill`, fundo `primary` (pressionado `primaryPressed`), texto `button` em `onPrimary`. Desabilitado = 45 % de opacidade, animando em `enable`. `loading` mostra um indicador e ignora toques. Variante `ClippoPrimaryButton.onWine` para a boas-vindas: fundo `peach` (pressionado `peachPressed`), texto `onPeach`.
+- **`ClippoGoogleButton(onPressed, loading)`** — "Continuar com Google", `spaceM` abaixo do botão primário em Entrar e Criar conta. Mesma largura, altura (`buttonHeight`) e forma (`radiusPill`) do primário, com fundo, contorno `border` e texto `button` nas cores de `ClippoGoogleColors`; o "G" em `icon`, `spaceM` antes do texto. Toque pelo `ClippoPressable`; `loading` mostra um indicador e ignora toques. **Regras do Google:** o "G" é o arquivo oficial (`assets/images/google-g.png`), nunca recolorido, esticado, redesenhado ou sozinho; o texto diz a ação, nunca só "Google". Única diferença: o texto fica em Archivo, a fonte do app, e o Google pede a dele. Desde 23/12/2026.
 - **`ClippoPrimaryButton.danger(label, onPressed)`** — o mesmo botão com fundo `error` e texto `onPrimary` (pressionado: `error` a 85 %). Só para confirmar o que apaga ou não tem volta ("Excluir sessão", "Remover", "Apagar lance"); a saída segura fica no `ClippoTextButton` embaixo. Adotado em 10/11/2026.
 - **`ClippoPillButton(label, icon, onPressed)`** — atalho em pílula ao lado do título da tela: contorno 1,5 e texto `label` em `accent` sobre `accentSoft`, ícone `checkIcon`, toque `minTouchTarget`. "Convidar" em Amigos, "Gravar" na Início.
 - **`ClippoLocationButton(onPlace, onError)`** — "Usar localização atual" embaixo do campo Local (Confirme a sessão e Editar sessão): `ClippoTextButton` que só pede o GPS quando tocado ("Buscando onde você está…" enquanto procura). Achou: `onPlace` recebe o bairro (sem bairro, a cidade; cabe em `locationMax`) e a tela põe no campo, editável. Não deu: `onError` recebe a frase para ir embaixo do campo. Desde 12/11/2026.
