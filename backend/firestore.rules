@@ -108,6 +108,12 @@ service cloud.firestore {
       }
     }
 
+    // Recuperação de senha: só as Functions leem e gravam. Quem pede ainda não entrou na conta, e
+    // ler daqui ajudaria a adivinhar o código.
+    match /passwordResets/{resetId} {
+      allow read, write: if false;
+    }
+
     // Todo o resto continua bloqueado até ganhar regras próprias.
     match /{document=**} {
       allow read, write: if false;

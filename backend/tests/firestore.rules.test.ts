@@ -359,6 +359,32 @@ describe("posts — favoritos (R18–R22, D19)", () => {
   });
 });
 
+describe("passwordResets (recuperação de senha)", () => {
+  beforeEach(async () => {
+    await env.withSecurityRulesDisabled(async (ctx) => {
+      await setDoc(doc(ctx.firestore(), "passwordResets/abc"), { codeHash: "x", attempts: 0 });
+    });
+  });
+
+  it("a Function (que não passa pelas regras) lê e grava", async () => {
+    await env.withSecurityRulesDisabled(async (ctx) => {
+      const ref = doc(ctx.firestore(), "passwordResets/abc");
+      await assertSucceeds(setDoc(ref, { codeHash: "x", attempts: 1 }));
+      await assertSucceeds(getDoc(ref));
+    });
+  });
+
+  it("ninguém lê, lista nem grava pelo app, com ou sem login", async () => {
+    for (const ctx of [env.unauthenticatedContext(), env.authenticatedContext("alice")]) {
+      const db = ctx.firestore();
+      await assertFails(getDoc(doc(db, "passwordResets/abc")));
+      await assertFails(getDocs(collection(db, "passwordResets")));
+      await assertFails(setDoc(doc(db, "passwordResets/abc"), { attempts: 0 }));
+      await assertFails(setDoc(doc(db, "passwordResets/novo"), { attempts: 0 }));
+    }
+  });
+});
+
 describe("o resto continua bloqueado", () => {
   it("usuário logado não grava em coleções sem regra", async () => {
     const db = env.authenticatedContext("alice").firestore();
