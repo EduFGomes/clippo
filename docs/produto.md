@@ -382,7 +382,7 @@ Início → Sessão → Gravação (A–D) são o núcleo da proposta e precisam
 | Participantes na gravação | ~~Chips sem aceite?~~ Novo plano: botão "gravando com" para juntar sessões sem convite, observadores no fim e convite com aceite (12/11/2026, a fazer). |
 | Permissões de sessão | ~~Participantes podem sair?~~ Podem; e passam a aceitar o convite, que o dono pode desfazer (12/11/2026). |
 | Menu de amigo | ~~Quais ações?~~ Ver perfil e Remover (12/11/2026). |
-| Recuperação de senha | Por código no e-mail, toda dentro do app (22/12/2026). Falta decidir a conta que envia os e-mails ([arquitetura.md](arquitetura.md#decisões-em-aberto-)). |
+| Recuperação de senha | Por código no e-mail, toda dentro do app (22/12/2026). Os e-mails saem do Gmail do Clippo ([arquitetura.md](arquitetura.md#recuperação-de-senha-d20)). |
 | Tela de permissões | ~~Quando pedir?~~ Câmera e microfone ao entrar na Gravação; localização só no "Usar localização atual" (12/11/2026). |
 | Privacidade | Escrever a política de privacidade completa (o cadastro mostra um resumo provisório). |
 | Favoritos e retenção | Vídeos apagados depois de 60 dias, menos os favoritos (12/11/2026). Favoritar existe desde 16/11/2026 (R18–R22); falta a limpeza, que deve pular os lances com `favoriteCount > 0`. |
