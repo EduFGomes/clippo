@@ -53,13 +53,13 @@ export const PASSWORD_RESET = {
  * Quem envia os e-mails do Clippo (SMTP). O endereço não é segredo (aparece em todo e-mail);
  * a senha é, e fica no Secret Manager (MAIL_PASSWORD, em shared/mailer.ts).
  *
- * 🟡 Proposta: um Gmail só do Clippo, com senha de app. Falta o grupo criar a conta e pôr o
- * endereço em `address`. Outro provedor com SMTP: mude host, port e, se precisar, `user`.
+ * Um Gmail só do Clippo, com senha de app (escolhido pelo usuário em 23/12/2026; D20). Para trocar
+ * de provedor SMTP: mude host, port e address, e grave a senha nova em MAIL_PASSWORD.
  */
 export const MAIL = {
   host: "smtp.gmail.com",
   port: 465,
   /** Remetente e login do SMTP. Vazio = envio desligado (o app diz que não deu para enviar). */
-  address: "",
+  address: "clippo.app@gmail.com",
   name: "Clippo",
 } as const;
