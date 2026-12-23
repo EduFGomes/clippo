@@ -132,7 +132,7 @@ class AuthRepository {
       idToken = (await _google.authenticate()).authentication.idToken;
     } on GoogleSignInException catch (e) {
       _logGoogle(e);
-      if (e.code == GoogleSignInExceptionCode.canceled) return false;
+      if (_closedByUser(e)) return false;
       throw _googleUnavailable;
     }
     if (idToken == null) throw _googleUnavailable;
@@ -143,6 +143,13 @@ class AuthRepository {
       throw _translateGoogleAuthError(e);
     }
   }
+
+  /// Sem internet ou com o SHA-1 errado, o Android também manda o código `canceled`, depois de a
+  /// pessoa escolher a conta ("[16] Account reauth failed."). Só o texto diz se ela fechou mesmo a
+  /// escolha ("[16] Cancelled by user."). Na dúvida, a tela mostra a frase em vez de nada.
+  static bool _closedByUser(GoogleSignInException e) =>
+      e.code == GoogleSignInExceptionCode.canceled &&
+      (e.description ?? '').toLowerCase().contains('cancel');
 
   static const _googleUnavailable =
       AuthFailure('Não deu para entrar com o Google. Confira a internet e tente de novo.');
@@ -159,13 +166,13 @@ class AuthRepository {
     }
   }
 
-  /// SHA-1 não cadastrado ou cliente errado também chegam como "canceled", e a tela não mostra
-  /// nada: este log é o único jeito de perceber. Sem e-mail, e fora do app publicado.
+  /// A frase da tela é a mesma sem internet e com o SHA-1 ou o cliente errado: este log mostra o
+  /// que o Google disse. Sem e-mail, e fora do app publicado.
   static void _logGoogle(GoogleSignInException e) {
     if (kReleaseMode) return;
     final description = (e.description ?? '').replaceAll(RegExp(r'\S+@\S+'), '<e-mail>');
     debugPrint('Entrar com Google: ${e.code.name} · $description '
-        '(se ninguém cancelou, confira o SHA-1 em docs/arquitetura.md › Entrar com Google)');
+        '(se havia internet e ninguém cancelou, confira o SHA-1 em docs/arquitetura.md › Entrar com Google)');
   }
 
   /// Sai também do Google, para dar para escolher outra conta depois. Com [revoke], desfaz a

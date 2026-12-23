@@ -183,7 +183,24 @@ void main() {
       expect(google.calls, ['initialize', 'initialize', 'authenticate', 'authenticate']);
     });
 
-    test('cancelar não é erro, não chama o Firebase e registra o motivo sem o e-mail', () async {
+    // Os textos que o Android manda quando a pessoa fecha a escolha de conta.
+    for (final description in [
+      '[16] Cancelled by user.',
+      'activity is cancelled by the user.',
+    ]) {
+      test('cancelar não é erro e não chama o Firebase: $description', () async {
+        google.failure = GoogleSignInException(
+          code: GoogleSignInExceptionCode.canceled,
+          description: description,
+        );
+        expect(await repository.signInWithGoogle(), isFalse);
+        expect(auth.credentials, isEmpty);
+      });
+    }
+
+    // Visto no celular sem internet (23/12/2026): a pessoa escolheu a conta, e o Android diz
+    // "canceled" mesmo assim. SHA-1 errado chega igual.
+    test('"canceled" sem ninguém cancelar mostra a frase e registra o motivo sem o e-mail', () async {
       final log = <String>[];
       final original = debugPrint;
       debugPrint = (message, {wrapWidth}) => log.add(message ?? '');
@@ -193,7 +210,7 @@ void main() {
         description: '[16] Account reauth failed. rafa@email.com',
       );
 
-      expect(await repository.signInWithGoogle(), isFalse);
+      await expectLater(repository.signInWithGoogle(), failsWith(_googleFailed));
       expect(auth.credentials, isEmpty);
       expect(log.single, contains('canceled'));
       expect(log.single, contains('[16] Account reauth failed.'));

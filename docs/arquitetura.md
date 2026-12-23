@@ -108,7 +108,8 @@ Regras de modelagem:
 3. **Próxima tela:** o `AuthGate` decide. Com perfil, Início; sem perfil, "Complete seu perfil" com o nome da conta
    Google preenchido e editável. A foto do Google vira a do perfil (`completeProfile` lê `token.picture`).
 
-- **Cancelar** a escolha não é erro: a tela não mostra nada.
+- **Cancelar** a escolha não é erro: a tela não mostra nada. O Android usa o mesmo código (`canceled`) para "sem
+  internet" e "SHA-1 errado", então o app olha o texto: só fica em silêncio quando ele diz que a pessoa cancelou.
 - **Sair** da conta sai também do Google; **excluir a conta** também desfaz a ligação dela com o Clippo. Se o Google
   falhar nessa hora (sem internet), a saída do Clippo acontece do mesmo jeito.
 - **Mesmo e-mail de uma conta com senha:** o `uid`, o perfil e as sessões continuam os mesmos, mas a **senha antiga
@@ -129,8 +130,8 @@ firebase apps:android:sha:create 1:17675379807:android:7ec6ed5ab1efae63b167ea <S
 Depois, baixe de novo o `google-services.json` ([Refazer a configuração do app](#refazer-a-configuração-do-app)) e
 suba no PR. O `keytool` vem com o Java (no Windows, `C:\Program Files\Java\<versão>\bin`).
 
-**A escolha de conta fecha e nada acontece?** SHA-1 faltando ou cliente errado chega ao app como "cancelado". Em
-debug e profile, o motivo sai no log: `adb logcat | Select-String "Entrar com Google"`.
+**"Não deu para entrar com o Google", mesmo com internet?** Confira o SHA-1 deste PC: faltando, o log mostra
+`Account reauth failed`, igual a quando falta internet. Em debug e profile, o motivo sai no log: `adb logcat | Select-String "Entrar com Google"`.
 
 ### Amigos (D16)
 
