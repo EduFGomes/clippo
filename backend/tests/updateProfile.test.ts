@@ -72,7 +72,7 @@ describe("updateProfile", () => {
   it("troca o @: libera o antigo, reserva o novo e atualiza a amizade", async () => {
     const antigo = lia.username;
     const novo = `lia.nova${sufixo()}`;
-    const r = await chamar("updateProfile", lia, { username: ` @${novo.toUpperCase()} ` });
+    const r = await chamar("updateProfile", lia, { username: ` @${novo} ` });
     expect(r.status).toBe(200);
     expect(r.result?.username).toBe(novo);
     lia = { ...lia, username: novo };
@@ -112,6 +112,72 @@ describe("updateProfile", () => {
     expect(usuario.error?.details?.field).toBe("username");
     expect((await chamar("updateProfile", lia, {})).error?.message)
       .toBe("Informe o nome ou o nome de usuário.");
+  });
+
+  it("guarda as maiúsculas como a pessoa escreveu, com a trava em minúsculas", async () => {
+    const minusculo = `max.caps${sufixo()}`;
+    const comMaiusculas = minusculo.replace("max.caps", "Max.Caps");
+    const antigo = max.username;
+    const r = await chamar("updateProfile", max, { username: comMaiusculas });
+    expect(r.result?.username).toBe(comMaiusculas);
+    max = { ...max, username: comMaiusculas };
+
+    expect(texto((await ler(`users/${max.uid}`, lia))?.username)).toBe(comMaiusculas);
+    expect(texto((await ler(`usernames/${minusculo}`, lia))?.uid)).toBe(max.uid);
+    expect(await lerComoAdmin(`usernames/${comMaiusculas}`)).toBeNull();
+    expect(await lerComoAdmin(`usernames/${antigo}`)).toBeNull();
+    expect((await copiaNaAmizade(lia, max, max)).username).toBe(comMaiusculas);
+  });
+
+  it('"Rafa" e "rafa" são o mesmo nome: outra pessoa não pega, nem editando nem criando conta', async () => {
+    const outraCaixa = max.username.toUpperCase();
+    const editando = await chamar("updateProfile", lia, { username: outraCaixa });
+    expect(editando.error?.message).toBe("Esse nome de usuário já está em uso.");
+    expect(editando.error?.details?.field).toBe("username");
+
+    const nova = await criarConta("nova");
+    const criando = await chamar("completeProfile", nova, {
+      name: "Nova",
+      username: outraCaixa,
+      birthDate: "2000-01-01",
+    });
+    expect(criando.error?.message).toBe("Esse nome de usuário já está em uso.");
+    expect(criando.error?.details?.field).toBe("username");
+    expect(await lerComoAdmin(`users/${nova.uid}`)).toBeNull();
+  });
+
+  it("trocar só as maiúsculas do próprio @ funciona e não perde a trava", async () => {
+    const trava = max.username.toLowerCase();
+    for (const username of [trava, trava.toUpperCase()]) {
+      const r = await chamar("updateProfile", max, { username });
+      expect(r.result?.username).toBe(username);
+      expect(texto((await ler(`users/${max.uid}`, max))?.username)).toBe(username);
+      expect(texto((await lerComoAdmin(`usernames/${trava}`))?.uid)).toBe(max.uid);
+      expect((await copiaNaAmizade(lia, max, max)).username).toBe(username);
+      max = { ...max, username };
+    }
+  });
+
+  it("trocar um @ com maiúsculas por outro libera o antigo", async () => {
+    const travaAntiga = max.username.toLowerCase();
+    const novo = `Max.Novo${sufixo()}`;
+    expect((await chamar("updateProfile", max, { username: novo })).status).toBe(200);
+    max = { ...max, username: novo };
+    expect(await lerComoAdmin(`usernames/${travaAntiga}`)).toBeNull();
+    expect(texto((await lerComoAdmin(`usernames/${novo.toLowerCase()}`))?.uid)).toBe(max.uid);
+  });
+
+  it("criar a conta com maiúsculas guarda como foi escrito, e repetir a chamada não é erro", async () => {
+    const conta = await criarConta("caps");
+    const username = `Caps.Lock${sufixo()}`;
+    const pedido = { name: "Caps", username, birthDate: "2000-01-01" };
+    expect((await chamar("completeProfile", conta, pedido)).result).toEqual({ username });
+    expect((await chamar("completeProfile", conta, pedido)).result).toEqual({ username });
+    // Repetido com outra caixa: é o mesmo @, e a resposta diz o que ficou guardado.
+    const repetido = await chamar("completeProfile", conta, { ...pedido, username: username.toLowerCase() });
+    expect(repetido.result).toEqual({ username });
+    expect(texto((await ler(`users/${conta.uid}`, conta))?.username)).toBe(username);
+    expect(texto((await lerComoAdmin(`usernames/${username.toLowerCase()}`))?.uid)).toBe(conta.uid);
   });
 
   it("sem login ou sem perfil, nada", async () => {

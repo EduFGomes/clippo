@@ -102,12 +102,16 @@ void main() {
   });
 
   group('nome de usuário', () {
-    test('tira o @, espaços e deixa minúsculo', () {
-      expect(normalizeUsername('  @Rafa_10 '), 'rafa_10');
+    test('tira o @ e os espaços das pontas, e guarda as maiúsculas', () {
+      expect(normalizeUsername('  @Rafa_10 '), 'Rafa_10');
       expect(validateUsername('  @Rafa_10 '), isNull);
     });
+    test('"Rafa" e "rafa" são o mesmo nome: a trava é em minúsculas', () {
+      expect(usernameKey('  @Rafa_10 '), 'rafa_10');
+      expect(usernameKey('RAFA_10'), usernameKey('rafa_10'));
+    });
     test('aceita ponto no meio', () => expect(validateUsername('rafa.silva'), isNull));
-    for (final bad in ['', 'ra', 'a' * 21, 'rafa silva', 'rafá', '.rafa', 'rafa.', 'ra..fa']) {
+    for (final bad in ['', 'ra', 'a' * 21, 'rafa silva', 'rafá', '.rafa', 'rafa.', 'ra..fa', 'RAFÁ', '\u212Aafa']) {
       test('recusa "$bad"', () => expect(validateUsername(bad), isNotNull));
     }
   });

@@ -13,18 +13,24 @@ import {
   normalizeSessionLocation,
   normalizeSessionName,
   normalizeUsername,
+  usernameKey,
 } from "../src/users/validation";
 
 describe("normalizeUsername", () => {
-  it("tira o @, espaços e deixa minúsculo", () => {
-    expect(normalizeUsername("  @Rafa_10 ")).toBe("rafa_10");
+  it("tira o @ e os espaços das pontas, e guarda as maiúsculas", () => {
+    expect(normalizeUsername("  @Rafa_10 ")).toBe("Rafa_10");
+  });
+
+  it('"Rafa" e "rafa" são o mesmo nome: a trava é em minúsculas', () => {
+    expect(usernameKey("Rafa_10")).toBe("rafa_10");
+    expect(usernameKey("RAFA_10")).toBe(usernameKey("rafa_10"));
   });
 
   it("aceita ponto no meio", () => {
     expect(normalizeUsername("rafa.silva")).toBe("rafa.silva");
   });
 
-  it.each(["ra", "a".repeat(21), "rafa silva", "rafá", ".rafa", "rafa.", "ra..fa", 42])(
+  it.each(["ra", "a".repeat(21), "rafa silva", "rafá", ".rafa", "rafa.", "ra..fa", "RAFÁ", "\u212Aafa", 42])(
     "recusa %s",
     (value) => {
       expect(() => normalizeUsername(value)).toThrow(ValidationError);
@@ -147,7 +153,7 @@ describe("normalizeSessionLocation", () => {
 describe("normalizeProfileUpdate", () => {
   it("normaliza só os campos que vieram", () => {
     expect(normalizeProfileUpdate({ name: "  Laura   Suzuki " })).toEqual({ name: "Laura Suzuki" });
-    expect(normalizeProfileUpdate({ username: " @Laura.S " })).toEqual({ username: "laura.s" });
+    expect(normalizeProfileUpdate({ username: " @Laura.S " })).toEqual({ username: "Laura.S" });
     expect(normalizeProfileUpdate({ name: "Laura", username: "laura_s", extra: 1 })).toEqual({
       name: "Laura",
       username: "laura_s",

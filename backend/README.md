@@ -88,7 +88,7 @@ Será ajustado quando o modelo de dados estiver definido.
 
 | Função | Gatilho | O que faz | Requisito |
 |---|---|---|---|
-| `completeProfile` ✅ | Chamada pelo app | Cria `users/{uid}`, reserva `usernames/{username}` e guarda a data de nascimento em `userPrivate/{uid}`, numa transação | Conta e perfil |
+| `completeProfile` ✅ | Chamada pelo app | Cria `users/{uid}`, reserva `usernames/{@ em minúsculas}` e guarda a data de nascimento em `userPrivate/{uid}`, numa transação | Conta e perfil |
 | `updateProfile` ✅ | Chamada pelo app (tela Perfil) | Muda nome e/ou @usuário: troca a trava `usernames/` numa transação ("Esse nome de usuário já está em uso.") e depois atualiza as cópias em `friendships.profiles` e `sessions.participantsPreview` (idempotente) | Perfil, D16 |
 | `validateNewAccount` ✅ | Bloqueio do Auth (antes de criar a conta) | Recusa a conta se o e-mail não estiver no formato `nome@dominio.tld`. 🟡 No projeto real exige Identity Platform | Regra 0 do `AGENTS.md` |
 | `requestPasswordReset` ✅ | Chamada pelo app, sem login ("Esqueci a senha") | Manda um código de 6 números por e-mail; responde igual exista ou não a conta | D20 |

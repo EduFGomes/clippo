@@ -310,7 +310,7 @@ class AuthRepository {
   Future<bool> isUsernameTaken(String raw) async {
     _check('username', validateUsername(raw));
     try {
-      final lock = await _firestore.doc('usernames/${normalizeUsername(raw)}').get();
+      final lock = await _firestore.doc('usernames/${usernameKey(raw)}').get();
       final owner = lock.data()?['uid'] as String?;
       return owner != null && owner != _auth.currentUser?.uid;
     } on FirebaseException {

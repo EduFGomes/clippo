@@ -4,7 +4,8 @@
  * Mesmo padrão do completeProfile:
  *   1. quem chamou? (precisa estar logado e já ter perfil)
  *   2. valida com as mesmas regras do cadastro (normalizeProfileUpdate → normalizeName/normalizeUsername)
- *   3. numa transação: troca o @ (libera usernames/{antigo}, reserva usernames/{novo}) e grava users/{uid}
+ *   3. numa transação: troca o @ (libera usernames/{antigo}, reserva usernames/{novo}) e grava users/{uid};
+ *      se só as maiúsculas mudaram, a trava é a mesma e fica como está
  *   4. idempotente: pedir de novo o mesmo nome/@ não é erro e não muda nada
  *
  * Depois da transação, atualiza as CÓPIAS do perfil (D16, e o porquê de participantsPreview em
@@ -26,7 +27,7 @@ import { HttpsError, onCall } from "firebase-functions/v2/https";
 
 import { CALLABLE_OPTIONS } from "../config";
 import { db } from "../shared/admin";
-import { ValidationError, normalizeProfileUpdate, type ProfileUpdate } from "./validation";
+import { ValidationError, normalizeProfileUpdate, usernameKey, type ProfileUpdate } from "./validation";
 
 export interface UpdateProfileRequest {
   name?: string | null;
@@ -71,13 +72,14 @@ export const updateProfile = onCall<UpdateProfileRequest, Promise<UpdateProfileR
       const name = update.name ?? currentName;
       const username = update.username ?? currentUsername;
 
-      const usernameChanged = username !== currentUsername;
-      const oldUsernameRef = currentUsername ? db().doc(`usernames/${currentUsername}`) : null;
-      const newUsernameRef = db().doc(`usernames/${username}`);
+      // "rafa" → "Rafa" muda o perfil, mas não a trava: é o mesmo nome.
+      const lockChanged = usernameKey(username) !== usernameKey(currentUsername);
+      const oldUsernameRef = currentUsername ? db().doc(`usernames/${usernameKey(currentUsername)}`) : null;
+      const newUsernameRef = db().doc(`usernames/${usernameKey(username)}`);
 
       // Todas as leituras antes de qualquer escrita (exigência da transação).
       let oldUsernameSnap = null;
-      if (usernameChanged) {
+      if (lockChanged) {
         const [newSnap, oldSnap] = await Promise.all([
           tx.get(newUsernameRef),
           oldUsernameRef ? tx.get(oldUsernameRef) : Promise.resolve(null),
@@ -90,12 +92,12 @@ export const updateProfile = onCall<UpdateProfileRequest, Promise<UpdateProfileR
         oldUsernameSnap = oldSnap;
       }
 
-      if (!usernameChanged && name === currentName) {
+      if (username === currentUsername && name === currentName) {
         return { name, username }; // idempotente: nada mudou
       }
 
       const now = FieldValue.serverTimestamp();
-      if (usernameChanged) {
+      if (lockChanged) {
         // Só libera o @ antigo se ele for mesmo desta pessoa.
         if (oldUsernameRef && oldUsernameSnap?.exists && oldUsernameSnap.get("uid") === uid) {
           tx.delete(oldUsernameRef);

@@ -55,7 +55,7 @@ class _FakeBackend {
     current = UserProfile(
       uid: current.uid,
       name: name?.trim() ?? current.name,
-      username: username?.trim().toLowerCase() ?? current.username,
+      username: username?.trim() ?? current.username,
       sessionCount: current.sessionCount,
       highlightCount: current.highlightCount,
       friendCount: current.friendCount,
@@ -273,6 +273,18 @@ void main() {
     await tester.tap(find.text('Salvar'));
     await tester.pumpAndSettle();
     expect(backend.calls.last, {'name': null, 'username': 'laurasuzuki'});
+  });
+
+  testWidgets('sem login (catálogo), o @ aparece com as maiúsculas que a pessoa escreveu', (tester) async {
+    await _phone(tester);
+    await tester.pumpWidget(_app(const ProfileScreen()));
+    await tester.pump();
+    await tester.tap(find.text('Usuário'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), 'LauraSuzuki');
+    await tester.tap(find.text('Salvar'));
+    await tester.pumpAndSettle();
+    expect(find.text('@LauraSuzuki'), findsNWidgets(2)); // cabeçalho + linha Usuário
   });
 
   testWidgets('sem login (catálogo), edita o exemplo na memória', (tester) async {
