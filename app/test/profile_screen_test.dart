@@ -255,6 +255,26 @@ void main() {
     expect(find.text('@laura.suzuki'), findsNWidgets(2)); // cabeçalho + linha Usuário
   });
 
+  testWidgets('editar o @ não deixa o espaço entrar no campo', (tester) async {
+    final backend = _FakeBackend();
+    await _phone(tester);
+    await tester.pumpWidget(_app(ProfileScreen(
+      profile: backend.controller.stream,
+      saveProfile: backend.save,
+    )));
+    backend.emit(_laura);
+    await tester.pump();
+
+    await tester.tap(find.text('Usuário'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), 'laura suzuki ');
+    await tester.pump();
+    expect(find.text('laurasuzuki'), findsOneWidget);
+    await tester.tap(find.text('Salvar'));
+    await tester.pumpAndSettle();
+    expect(backend.calls.last, {'name': null, 'username': 'laurasuzuki'});
+  });
+
   testWidgets('sem login (catálogo), edita o exemplo na memória', (tester) async {
     await _phone(tester);
     await tester.pumpWidget(_app(const ProfileScreen()));

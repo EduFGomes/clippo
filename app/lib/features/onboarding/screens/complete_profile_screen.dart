@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import 'package:clippo/core/data/auth_repository.dart';
 import 'package:clippo/core/format/date_input_formatter.dart';
+import 'package:clippo/core/format/username_input_formatter.dart';
 import 'package:clippo/core/theme/clippo_tokens.dart';
 import 'package:clippo/core/validation/input_validation.dart';
 import 'package:clippo/core/widgets/clippo_back_button.dart';
@@ -186,6 +187,7 @@ class _CompleteProfileScreenState extends State<CompleteProfileScreen> {
             focusNode: _usernameFocus,
             prefixText: '@',
             autocorrect: false,
+            inputFormatters: const [UsernameInputFormatter()],
             textInputAction: TextInputAction.next,
             errorText: _fieldErrors['username'],
             onChanged: (_) => _clearError('username'),

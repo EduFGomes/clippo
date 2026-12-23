@@ -139,6 +139,18 @@ void main() {
     expect(find.text(usernameTakenMessage), findsNothing);
   });
 
+  testWidgets('Complete seu perfil não deixa o espaço entrar no @, mas deixa no nome', (tester) async {
+    await _phone(tester);
+    await tester.pumpWidget(_app(const CompleteProfileScreen()));
+    final fields = find.byType(TextField);
+
+    await tester.enterText(fields.at(0), 'Rafa Costa');
+    await tester.enterText(fields.at(1), ' rafa costa ');
+    await tester.pump();
+    expect(find.text('rafacosta'), findsOneWidget);
+    expect(find.text('Rafa Costa'), findsOneWidget);
+  });
+
   testWidgets('a data de nascimento explica como os dados são cuidados', (tester) async {
     await _phone(tester);
     await tester.pumpWidget(_app(const CompleteProfileScreen()));

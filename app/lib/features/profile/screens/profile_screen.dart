@@ -2,10 +2,12 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
 
 import 'package:clippo/core/data/auth_repository.dart';
 import 'package:clippo/core/data/user_profile.dart';
+import 'package:clippo/core/format/username_input_formatter.dart';
 import 'package:clippo/core/theme/clippo_tokens.dart';
 import 'package:clippo/core/validation/input_validation.dart';
 import 'package:clippo/core/upload/upload_queue.dart';
@@ -321,6 +323,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
           fieldHint: 'letras, números, "_" e "."',
           prefixText: '@',
           autocorrect: false,
+          inputFormatters: const [UsernameInputFormatter()],
           initialValue: me.username,
           validator: validateUsername,
           onSave: (value) => _save(username: value),
@@ -510,6 +513,7 @@ class _EditProfileFieldScreen extends StatefulWidget {
     this.prefixText,
     this.textCapitalization = TextCapitalization.none,
     this.autocorrect = true,
+    this.inputFormatters,
   });
 
   final String titleLine1;
@@ -521,6 +525,7 @@ class _EditProfileFieldScreen extends StatefulWidget {
   final String initialValue;
   final TextCapitalization textCapitalization;
   final bool autocorrect;
+  final List<TextInputFormatter>? inputFormatters;
   final String? Function(String) validator;
 
   /// Envia o valor (o repositório valida de novo). Lança [AuthFailure] com o erro do servidor.
@@ -595,6 +600,7 @@ class _EditProfileFieldScreenState extends State<_EditProfileFieldScreen> {
             prefixText: widget.prefixText,
             textCapitalization: widget.textCapitalization,
             autocorrect: widget.autocorrect,
+            inputFormatters: widget.inputFormatters,
             textInputAction: TextInputAction.done,
             errorText: _errorText,
             onChanged: (_) => _clearError(),
