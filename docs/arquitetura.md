@@ -42,6 +42,7 @@ Celular de quem grava              Firebase (São Paulo; Storage nos EUA)       
 | D18 | **Juntar sessões** (ex.: tênis com um celular de cada lado): os highlights da sessão de origem são **copiados** para a sessão principal, mas o vídeo **não sai do lugar** no Storage | Um hub só, com todos os ângulos em ordem de horário, sem mover arquivo; a sessão de origem fica escondida (`mergedInto`) e com a mesma lista de participantes, para as regras do Storage continuarem liberando o vídeo | O documento do lance existe em dois lugares (origem e principal); o gatilho do upload e o reenvio da fila atualizam os dois. Proposta do back-end em 09/11/2026, aprovada pelo grupo em 12/11/2026 (o jeito de juntar muda: ver Juntar sessões) |
 
 | D19 | **Favorito com cópia própria do vídeo** (`posts/{id}/video.mp4` e `thumb.jpg`, copiados no Storage pela Function ao favoritar) | Os favoritos são vistos por amigos de quem favoritou que não são participantes (R19): a regra do Storage do caminho da sessão (D17) continua só para participantes, e a cópia tem a própria regra, que confere a amizade com quem favoritou. A sessão continua fechada (R11) | Alguns MB a mais por favorito; a cópia some com o favorito (R21). Aprovado pelo usuário em 16/11/2026 |
+| D20 | **Recuperação de senha por código de 6 números** (`requestPasswordReset` e `verifyPasswordResetCode`), com a troca feita pelo app direto no Firebase Auth | Tudo acontece dentro do app, com o e-mail na voz do Clippo; o e-mail padrão do Firebase só manda link. A senha continua sem passar por uma Function e a `PASSWORD_POLICY` vale ([como funciona](#recuperação-de-senha-d20)) | Uma conta de envio de e-mail para cuidar (🟡 qual) e dois segredos no Secret Manager. Pedido pelo usuário em 22/12/2026 |
 
 Custos estimados e alternativas descartadas (API de visão computacional, backend próprio): documento da proposta apresentado ao grupo.
 
@@ -60,6 +61,7 @@ Estado atual. Coleções novas entram aqui **antes** de serem implementadas.
 | `sessions/{sessionId}/highlights/{highlightId}` — trecho salvo pelo gesto | `title` string · `offsetSeconds` número · `durationSeconds` número (~30) · `savedAt` timestamp · `createdBy` string · `videoPath` string\|null · `thumbnailPath` string\|null · `status` `pending`\|`uploaded`\|`failed` (R13) · `sourceSessionId` string\|null (D18: de qual sessão o lance veio) · `favoriteCount` número (quantos favoritos; a limpeza de 60 dias pula os que têm) · `createdAt` timestamp · `updatedAt` timestamp | Só os participantes da sessão | Só Functions (`saveSession`, `acceptSessionMerge`, `renameHighlight` troca o `title`; `onVideoUploaded` marca `uploaded`, D15; `favoriteHighlight`/`unfavoriteHighlight` mudam `favoriteCount`) |
 | `posts/{uid}__{sessionId}__{highlightId}` — lance favoritado (R18–R21, D19) | `ownerId` string (quem favoritou) · `owner` {`name`, `username`, `photoUrl`} · `sessionId` · `highlightId` · `title` string · `durationSeconds` número · `playedAt` timestamp (o `savedAt` do lance) · `videoPath` string (`posts/{id}/video.mp4`) · `thumbnailPath` string\|null · `likeCount` número · `commentCount` número · `createdAt` timestamp | Quem favoritou e os **amigos** dele (amizade `accepted`). A lista do perfil filtra por `ownerId` | Só Functions (`favoriteHighlight`, `unfavoriteHighlight`; os gatilhos `onHighlightDeleted` e `onSessionParticipantsChanged` apagam, R21) |
 | `posts/{id}/likes/{uid}` — curtida | `uid` string · `createdAt` timestamp | Quem vê o favorito | Só Functions (`likePost`) |
+| `passwordResets/{id}` — código de recuperação de senha (D20); `id` = HMAC do e-mail | `codeHash` string\|null (HMAC do código; nulo = já usado) · `expiresAt` timestamp · `attempts` número · `sentAt` timestamp[] (envios da última hora) · `purgeAt` timestamp (o Firestore apaga sozinho depois dele, por TTL) | Ninguém pelo app | Só Functions (`requestPasswordReset`, `verifyPasswordResetCode`) |
 | `posts/{id}/comments/{commentId}` — comentário (R22) | `authorId` string · `author` {`name`, `username`, `photoUrl`} · `text` string · `createdAt` timestamp | Quem vê o favorito | Só Functions (`addComment`, `deleteComment`) |
 
 Regras de modelagem:
@@ -72,6 +74,26 @@ Regras de modelagem:
 - **O Firestore não tem JOIN** (D2): o que a lista precisa mostrar sem abrir a sessão fica copiado nela (`participantsPreview`, `highlightCount`, `durationSeconds`).
 - **Cópias do perfil** (`friendships.profiles`, `sessions.participantsPreview`): quando a pessoa muda o nome ou o @ (`updateProfile`), a Function grava `users/` e `usernames/` numa transação e depois regrava as cópias em lotes, fora da transação. Custo: 1 leitura por amizade/pedido + 1 por sessão da pessoa, e só escreve onde a cópia mudou (ex.: 50 amigos e 100 sessões ≈ 154 leituras). Se cair no meio, o perfil já está certo e chamar de novo termina as cópias. A foto ainda não é editável.
 - **Contadores são mantidos por gatilho**, nunca pelo app, e de forma idempotente.
+
+### Recuperação de senha (D20)
+
+1. **E-mail:** `requestPasswordReset({email})` sorteia o código, guarda só o HMAC dele e manda o e-mail.
+2. **Código:** `verifyPasswordResetCode({email, code})` confere, invalida o código e devolve o `oobCode`, a
+   autorização oficial do Firebase Auth (tirada do link do `generatePasswordResetLink`).
+3. **Senha nova:** o app chama `confirmPasswordReset` com o `oobCode` e entra com a senha nova. Quem estava
+   logado em outros aparelhos precisa entrar de novo (o Auth faz isso sozinho).
+
+- **Limites** (`PASSWORD_RESET` em `functions/src/config.ts`): 10 min de validade, 5 tentativas por código, 60 s
+  entre envios, 5 envios por hora por e-mail. Código novo derruba o anterior. Tentativas contadas em transação.
+- **Ninguém descobre quem tem conta:** a resposta, a espera e o tempo mínimo (3 s) são iguais com e sem conta, e a
+  tela diz "Se … tem conta". Exceção: se o provedor aceitar a conexão e recusar só o envio (ex.: limite do dia), o
+  erro só aparece para quem tem conta.
+- **Nada em claro:** nem o e-mail nem o código ficam no Firestore, e nenhum dos dois vai para o log. A chave do HMAC
+  (`PASSWORD_RESET_KEY`) fica no Secret Manager: sem ela, um código de 6 números cairia testando um milhão de opções.
+- **Limpeza:** política de TTL do Firestore em `purgeAt` (`firestore.indexes.json`), sem função agendada. O Firestore
+  pode levar até um dia para apagar; as regras acima não dependem disso.
+- **Envio:** a interface `Mailer` (`functions/src/shared/mailer.ts`) fala SMTP, configurada em `MAIL` (`config.ts`).
+  No Emulator nada é enviado: o e-mail aparece no log e na coleção `emulatorMail` (<http://localhost:4000>).
 
 ### Amigos (D16)
 
@@ -355,6 +377,14 @@ firebase deploy --only functions --project dev                                  
 firebase deploy --only functions:saveSession --project dev                      # uma só
 ```
 
+- **Segredos da recuperação de senha (D20), uma vez, antes do primeiro deploy com ela** (sem eles o deploy para e
+  pergunta o valor). Ninguém precisa ver a chave: o primeiro comando sorteia e grava. O segundo pede a senha de app no
+  terminal; nunca cole no chat nem no repositório. Antes, ponha o endereço de envio em `MAIL.address` (`config.ts`).
+
+  ```bash
+  node -e "process.stdout.write(require('crypto').randomBytes(32).toString('hex'))" | firebase functions:secrets:set PASSWORD_RESET_KEY --data-file - --project dev
+  firebase functions:secrets:set MAIL_PASSWORD --project dev
+  ```
 - Função nova chamável: use `onCall(CALLABLE_OPTIONS, ...)`; sem isso ela fica sem App Check.
 - Mudou a região de uma função: o deploy cria a nova e pergunta se apaga a antiga.
 - Primeiro deploy de uma função de gatilho novo pode falhar com "Permission denied while using the Eventarc
@@ -417,7 +447,7 @@ confirmados como estão.
 | Gerenciamento de estado no app (Provider, Riverpod, Bloc…) | Front-end |
 | Sessão aberta/fechada e entrada por código ou link (o app tem `isClosed`; o servidor não) | Grupo |
 | "Continuar com Google" no login e no cadastro: **decidido em 12/11/2026, a fazer** (precisa do projeto real e do SHA-1 do app) | Back-end |
-| Recuperação de senha ("Esqueci a senha" manda o e-mail padrão do Firebase desde 10/11/2026, por `AuthRepository.sendPasswordReset`; o grupo vai escrever o texto do e-mail) | Back-end + grupo |
+| Quem envia o e-mail do código (D20). Proposta: um Gmail só do Clippo, com verificação em duas etapas e senha de app (até 500 e-mails por dia; trocar a senha da conta cancela a senha de app). Alternativa: um serviço como o Resend, que só envia para qualquer pessoa com domínio próprio | Usuário + grupo |
 | Política de privacidade completa (o cadastro mostra um resumo provisório) | Grupo |
 | Retenção: **decidido em 12/11/2026** apagar vídeos depois de 60 dias (enquanto houver pouca gente usando), menos os **favoritos**. Favoritar existe desde 16/11/2026 (`favoriteCount` no lance; a cópia do favorito em `posts/` também fica). Falta a limpeza agendada | Back-end |
 | Várias pessoas no quadro: escolhido o **detector de pessoas (MediaPipe, EfficientDet-Lite0, numa thread à parte) + um ML Kit em modo stream para cada pessoa**, sempre ligado no laboratório desde 28/10/2026. Escolhido por licença (Apache 2.0 e ML Kit podem ir para a Play Store; o YOLO-pose é AGPL) e por manter a regra e o z do nariz. A medir: tempo com 3–6 pessoas e acerto de longe. Alternativa a comparar: MediaPipe Pose Landmarker no lugar do ML Kit (mesmos 33 pontos, sem beta, pode usar a GPU) | Visão computacional |
