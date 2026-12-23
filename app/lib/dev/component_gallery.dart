@@ -5,6 +5,7 @@ import 'package:clippo/core/widgets/clippo_avatar.dart';
 import 'package:clippo/core/widgets/clippo_back_button.dart';
 import 'package:clippo/core/widgets/clippo_capture_chip.dart';
 import 'package:clippo/core/widgets/clippo_capture_toast.dart';
+import 'package:clippo/core/widgets/clippo_code_field.dart';
 import 'package:clippo/core/widgets/clippo_ghost_button.dart';
 import 'package:clippo/core/widgets/clippo_highlight_tile.dart';
 import 'package:clippo/core/widgets/clippo_link_line.dart';
@@ -37,6 +38,7 @@ class _ComponentGalleryState extends State<ComponentGallery> {
   final _withError = TextEditingController(text: 'nome com espaço');
   final _password = TextEditingController();
   final _confirm = TextEditingController();
+  final _code = TextEditingController(text: '0042');
 
   @override
   void dispose() {
@@ -44,6 +46,7 @@ class _ComponentGalleryState extends State<ComponentGallery> {
     _withError.dispose();
     _password.dispose();
     _confirm.dispose();
+    _code.dispose();
     super.dispose();
   }
 
@@ -128,6 +131,8 @@ class _ComponentGalleryState extends State<ComponentGallery> {
                       prefixText: '@',
                       errorText: 'Use só letras, números, "_" e ".".',
                     ),
+                    const SizedBox(height: ClippoSpace.spaceM),
+                    ClippoCodeField(controller: _code, length: 6),
                     const SizedBox(height: ClippoSpace.spaceM),
                     ClippoTextField.password(
                       label: 'Senha',

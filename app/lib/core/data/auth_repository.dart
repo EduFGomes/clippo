@@ -113,19 +113,67 @@ class AuthRepository {
     }
   }
 
-  /// "Esqueci a senha": o Firebase Auth manda um e-mail com o link para criar outra senha.
+  /// "Esqueci a senha", passo 1: a Function requestPasswordReset manda um código para o e-mail.
   ///
-  /// Não diz se existe conta com o e-mail (quem pergunta não deve descobrir quem tem conta):
-  /// "conta não encontrada" termina igual a "enviado". 🟡 Fluxo mínimo; o texto do e-mail e a
-  /// tela de nova senha são os padrões do Firebase (docs/arquitetura.md › Decisões em aberto).
-  Future<void> sendPasswordReset({required String email}) async {
+  /// Não diz se existe conta com o e-mail (quem pergunta não deve descobrir quem tem conta).
+  /// Pediu de novo antes da hora: nada é enviado (`sent` falso), o código que já foi continua
+  /// valendo e `resendIn` diz quanto falta para poder pedir outro.
+  Future<({bool sent, Duration resendIn})> requestPasswordReset({required String email}) async {
     _check('email', validateEmail(email));
     try {
-      await _auth.sendPasswordResetEmail(email: normalizeEmail(email));
+      final result = await _functions
+          .httpsCallable('requestPasswordReset')
+          .call<Map<String, dynamic>>({'email': normalizeEmail(email)});
+      return (sent: true, resendIn: _seconds(result.data['resendInSeconds']));
+    } on FirebaseFunctionsException catch (e) {
+      final details = e.details;
+      if (details is Map && details['reason'] == 'cooldown') {
+        return (sent: false, resendIn: _seconds(details['retryAfterSeconds']));
+      }
+      throw _translateResetError(e);
+    }
+  }
+
+  static Duration _seconds(Object? value) => Duration(seconds: (value as num? ?? 0).ceil());
+
+  /// Passo 2: a Function verifyPasswordResetCode confere o código. Certo, devolve o `oobCode`, a
+  /// autorização do Firebase Auth para trocar a senha uma vez.
+  Future<String> verifyPasswordResetCode({required String email, required String code}) async {
+    _check('email', validateEmail(email));
+    _check('code', validateResetCode(code));
+    try {
+      final result = await _functions.httpsCallable('verifyPasswordResetCode').call<Map<String, dynamic>>({
+        'email': normalizeEmail(email),
+        'code': normalizeResetCode(code),
+      });
+      return result.data['oobCode'] as String;
+    } on FirebaseFunctionsException catch (e) {
+      throw _translateResetError(e);
+    }
+  }
+
+  /// Passo 3: troca a senha direto no Firebase Auth (a senha nunca passa por uma Function), que
+  /// confere a PASSWORD_POLICY. Não entra na conta: chame [signIn] depois.
+  Future<void> confirmPasswordReset({required String oobCode, required String newPassword}) async {
+    _check('password', validateNewPassword(newPassword));
+    try {
+      await _auth.confirmPasswordReset(code: oobCode, newPassword: newPassword);
     } on FirebaseAuthException catch (e) {
-      if (e.code == 'user-not-found') return;
       throw _translateAuthError(e);
     }
+  }
+
+  /// As frases das Functions de recuperação vêm com `details`. Sem ele, o erro não é nosso (sem
+  /// internet, App Check, queda) e a mensagem é técnica: não vai para a tela.
+  static AuthFailure _translateResetError(FirebaseFunctionsException e) {
+    final details = e.details;
+    if (details is Map && e.message != null) {
+      return AuthFailure(e.message!, field: details['field'] as String?);
+    }
+    if (e.code == 'unavailable' || e.code == 'deadline-exceeded') {
+      return const AuthFailure('Sem conexão. Confira a internet e tente de novo.');
+    }
+    return const AuthFailure('Algo deu errado. Tente de novo.');
   }
 
   /// Exclui a conta e os dados da pessoa (Function deleteMyAccount, LGPD) e sai do app.
@@ -268,6 +316,10 @@ class AuthRepository {
       case 'password-does-not-meet-requirements':
         // Política de senha do Firebase Auth (PASSWORD_POLICY no backend).
         return const AuthFailure('Use letra maiúscula, minúscula e número na senha.', field: 'password');
+      case 'expired-action-code':
+      case 'invalid-action-code':
+        // A autorização da recuperação de senha venceu ou já foi usada.
+        return const AuthFailure('O tempo para trocar a senha acabou. Volte e peça outro código.');
       case 'invalid-credential':
       case 'wrong-password':
       case 'user-not-found':

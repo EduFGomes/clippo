@@ -12,7 +12,10 @@ import 'package:clippo/features/home/screens/session_screen.dart';
 import 'package:clippo/core/data/auth_repository.dart';
 import 'package:clippo/core/data/friendship.dart';
 import 'package:clippo/features/onboarding/screens/complete_profile_screen.dart';
+import 'package:clippo/features/onboarding/screens/forgot_password_screen.dart';
 import 'package:clippo/features/onboarding/screens/how_it_works_screen.dart';
+import 'package:clippo/features/onboarding/screens/new_password_screen.dart';
+import 'package:clippo/features/onboarding/screens/reset_code_screen.dart';
 import 'package:clippo/features/onboarding/screens/sign_in_screen.dart';
 import 'package:clippo/features/onboarding/screens/sign_up_screen.dart';
 import 'package:clippo/features/onboarding/screens/welcome_screen.dart';
@@ -31,6 +34,17 @@ class ScreenCatalog extends StatelessWidget {
     _Entry('Boas-vindas', 'onboarding', (_) => const WelcomeScreen()),
     _Entry('Como funciona', 'onboarding', (_) => const HowItWorksScreen()),
     _Entry('Entrar', 'onboarding', (_) => const SignInScreen()),
+    _Entry('Esqueceu a senha', 'onboarding', (_) => const ForgotPasswordScreen()),
+    _Entry(
+      'Código da senha',
+      'onboarding',
+      (_) => const ResetCodeScreen(email: 'voce@email.com', resendIn: Duration(seconds: 60)),
+    ),
+    _Entry(
+      'Senha nova',
+      'onboarding',
+      (_) => const NewPasswordScreen(email: 'voce@email.com', oobCode: 'exemplo'),
+    ),
     _Entry('Criar conta', 'onboarding', (_) => const SignUpScreen()),
     _Entry('Complete seu perfil', 'onboarding', (_) => const CompleteProfileScreen()),
     _Entry('Início', 'home', (_) => const HomeScreen()),
